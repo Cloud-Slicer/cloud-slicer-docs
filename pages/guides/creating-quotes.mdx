@@ -72,6 +72,18 @@ rotated to minimize overhangs, which cuts the supports it needs and so lowers th
 quoted weight and time. Bambu Studio only; PrusaSlicer ignores it.
 :::
 
+## Out-of-stock materials
+
+A filament or resin marked **out of stock** on the [Materials page](https://www.cloudslicer3d.com/dashboard/materials) can't be quoted, so a customer is never priced for a print you can't run. Queuing a quote with one returns `409 Conflict` before any quote is created, and nothing counts against your quote usage:
+
+```json
+{
+  "detail": "Filament 'Galaxy Black PETG' is out of stock. Choose another filament, or mark this one as in stock on the Materials page."
+}
+```
+
+This applies to `POST /v1/quote/fdm/{file_id}` (filaments) and `POST /v1/quote/sla/{file_id}` (resins). To offer only what you can print, check `in_stock` on `GET /v1/filament` or `GET /v1/sla-resin` before you show options. It is `true` unless you have marked the material out of stock. The embedded widget already hides out-of-stock filaments from customers.
+
 ## Poll until ready
 
 `GET /v1/quote/{quote_id}` returns the quote's current state. The `status` field starts as `"pending"` and ends at `"success"` or `"failed"`. Poll every couple of seconds with a sane timeout.
