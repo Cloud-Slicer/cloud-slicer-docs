@@ -48,6 +48,99 @@
         ]
       }
     },
+    "/v1/settings": {
+      "get": {
+        "tags": [
+          "Account Settings"
+        ],
+        "summary": "Get Account Settings",
+        "description": "The account's settings: names and business name, currency, custom order\nIDs, whether customers are emailed about their orders, and how long\nuploaded and sliced files are kept.\n\n**Required permissions:** `settings:read`",
+        "operationId": "get_account_settings",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountSettingsResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing authentication token"
+          },
+          "403": {
+            "description": "The token lacks the settings:read scope, or your API token doesn't have the required permissions (`settings:read`)"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "x-required-permissions": [
+          "settings:read"
+        ]
+      },
+      "patch": {
+        "tags": [
+          "Account Settings"
+        ],
+        "summary": "Update Account Settings",
+        "description": "Change some of the account's settings; fields left out stay as they are.\n\nTurning custom order IDs on, or changing the prefix or start while they're\non, renumbers every existing order (oldest first, from start + 1), the same\nas saving them in the dashboard.\n\n**Required permissions:** `settings:write`",
+        "operationId": "update_account_settings",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AccountSettingsUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountSettingsResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing authentication token"
+          },
+          "403": {
+            "description": "Saving sliced files needs a Pro or Max plan, or the token lacks settings:write, or your API token doesn't have the required permissions (`settings:write`)"
+          },
+          "409": {
+            "description": "The business name can't be removed while customer emails are on"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "x-required-permissions": [
+          "settings:write"
+        ]
+      }
+    },
     "/v1/printer": {
       "get": {
         "tags": [
@@ -96,7 +189,7 @@
         ],
         "summary": "Create Printer Config",
         "description": "Create a printer configuration including general settings, machine limits, and extruder settings. Requires a valid API token.\n\n**Required permissions:** `configs:write`",
-        "operationId": "create_printer_config_v1_printer_post",
+        "operationId": "create_printer",
         "requestBody": {
           "content": {
             "application/json": {
@@ -222,7 +315,7 @@
         ],
         "summary": "Update Printer Config",
         "description": "Update an existing printer configuration for the authenticated user. Requires a valid API token.\n\n**Required permissions:** `configs:write`",
-        "operationId": "update_printer_config_v1_printer__printer_id__patch",
+        "operationId": "update_printer",
         "security": [
           {
             "HTTPBearer": []
@@ -399,7 +492,7 @@
         ],
         "summary": "Create Sla Printer Config",
         "description": "Create an SLA printer configuration including build volume and display geometry. Requires a valid API token.\n\n**Required permissions:** `configs:write`",
-        "operationId": "create_sla_printer_config_v1_sla_printer_post",
+        "operationId": "create_sla_printer",
         "requestBody": {
           "content": {
             "application/json": {
@@ -507,7 +600,7 @@
         ],
         "summary": "Update Sla Printer Config",
         "description": "Update an existing SLA printer configuration for the authenticated user. Requires a valid API token.\n\n**Required permissions:** `configs:write`",
-        "operationId": "update_sla_printer_config_v1_sla_printer__sla_printer_id__patch",
+        "operationId": "update_sla_printer",
         "security": [
           {
             "HTTPBearer": []
@@ -669,7 +762,7 @@
         ],
         "summary": "Create Filament Config",
         "description": "Create a new filament configuration for the authenticated user. Requires a valid API token.\n\n**Required permissions:** `configs:write`",
-        "operationId": "create_filament_config_v1_filament_post",
+        "operationId": "create_filament",
         "requestBody": {
           "content": {
             "application/json": {
@@ -795,7 +888,7 @@
         ],
         "summary": "Update Filament Config",
         "description": "Update an existing filament configuration for the authenticated user. Requires a valid API token.\n\n**Required permissions:** `configs:write`",
-        "operationId": "update_filament_config_v1_filament__filament_id__patch",
+        "operationId": "update_filament",
         "security": [
           {
             "HTTPBearer": []
@@ -972,7 +1065,7 @@
         ],
         "summary": "Create Resin Config",
         "description": "Create a resin configuration including density, cost, and exposure defaults. Requires a valid API token.\n\n**Required permissions:** `configs:write`",
-        "operationId": "create_resin_config_v1_sla_resin_post",
+        "operationId": "create_sla_resin",
         "requestBody": {
           "content": {
             "application/json": {
@@ -1080,7 +1173,7 @@
         ],
         "summary": "Update Resin Config",
         "description": "Update an existing resin configuration for the authenticated user. Requires a valid API token.\n\n**Required permissions:** `configs:write`",
-        "operationId": "update_resin_config_v1_sla_resin__resin_id__patch",
+        "operationId": "update_sla_resin",
         "security": [
           {
             "HTTPBearer": []
@@ -1236,7 +1329,7 @@
         ],
         "summary": "Create Print Setting",
         "description": "Create a new print setting configuration for the authenticated user. Requires a valid API token.\n\n**Required permissions:** `configs:write`",
-        "operationId": "create_print_setting_v1_print_setting_post",
+        "operationId": "create_print_setting",
         "requestBody": {
           "content": {
             "application/json": {
@@ -1344,7 +1437,7 @@
         ],
         "summary": "Update Print Setting",
         "description": "Update an existing print setting configuration for the authenticated user. Requires a valid API token.\n\n**Required permissions:** `configs:write`",
-        "operationId": "update_print_setting_v1_print_setting__print_setting_id__patch",
+        "operationId": "update_print_setting",
         "security": [
           {
             "HTTPBearer": []
@@ -1500,7 +1593,7 @@
         ],
         "summary": "Create Sla Print Setting",
         "description": "Create a new SLA print setting configuration for the authenticated user. Requires a valid API token.\n\n**Required permissions:** `configs:write`",
-        "operationId": "create_sla_print_setting_v1_sla_print_setting_post",
+        "operationId": "create_sla_print_setting",
         "requestBody": {
           "content": {
             "application/json": {
@@ -1608,7 +1701,7 @@
         ],
         "summary": "Update Sla Print Setting",
         "description": "Update an existing SLA print setting configuration for the authenticated user. Requires a valid API token.\n\n**Required permissions:** `configs:write`",
-        "operationId": "update_sla_print_setting_v1_sla_print_setting__sla_print_setting_id__patch",
+        "operationId": "update_sla_print_setting",
         "security": [
           {
             "HTTPBearer": []
@@ -2077,6 +2170,218 @@
         ]
       }
     },
+    "/v1/order-emails/settings": {
+      "get": {
+        "tags": [
+          "Customer Emails"
+        ],
+        "summary": "Get Order Email Settings",
+        "description": "The emails customers get as their order moves on: whether they're on,\neach stage's subject and message (the default unless customized), the\nprogress line's look, the logo, and the variables a message can use.\n\n**Required permissions:** `settings:read`",
+        "operationId": "get_order_email_settings",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderEmailSettingsResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing authentication token"
+          },
+          "403": {
+            "description": "Needs a Pro or Max plan, or the token lacks settings:read, or your API token doesn't have the required permissions (`settings:read`)"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "x-required-permissions": [
+          "settings:read"
+        ]
+      },
+      "patch": {
+        "tags": [
+          "Customer Emails"
+        ],
+        "summary": "Update Order Email Settings",
+        "description": "Change the customer emails; anything left out stays as it is. Each\ntemplate is checked the way the email editor checks it before it's saved.\n\n**Required permissions:** `settings:write`",
+        "operationId": "update_order_email_settings",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrderEmailSettingsUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderEmailSettingsResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing authentication token"
+          },
+          "403": {
+            "description": "Needs a Pro or Max plan, or the token lacks settings:write, or your API token doesn't have the required permissions (`settings:write`)"
+          },
+          "409": {
+            "description": "Emails can't be turned on without a business name"
+          },
+          "422": {
+            "description": "A subject, message or progress line isn't valid (the detail says why)"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "x-required-permissions": [
+          "settings:write"
+        ]
+      }
+    },
+    "/v1/order-emails/logo/from-url": {
+      "post": {
+        "tags": [
+          "Customer Emails"
+        ],
+        "summary": "Set Order Email Logo From Url",
+        "description": "Download an image and put it at the top of every customer email. It's\nshrunk to fit 400x120 and stored as a PNG, like a logo uploaded in the\nemail editor, and replaces any logo already set.\n\n**Required permissions:** `settings:write`",
+        "operationId": "set_order_email_logo_from_url",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrderEmailLogoFromUrlRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderEmailSettingsResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The URL isn't allowed, or it isn't a usable image"
+          },
+          "401": {
+            "description": "Invalid or missing authentication token"
+          },
+          "403": {
+            "description": "Needs a Pro or Max plan, or the token lacks settings:write, or your API token doesn't have the required permissions (`settings:write`)"
+          },
+          "413": {
+            "description": "The image is over 5 MB"
+          },
+          "502": {
+            "description": "The image couldn't be downloaded"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "x-required-permissions": [
+          "settings:write"
+        ]
+      }
+    },
+    "/v1/order-emails/settings/test": {
+      "post": {
+        "tags": [
+          "Customer Emails"
+        ],
+        "summary": "Send Test Order Email",
+        "description": "Send one stage's saved email, filled in for a sample order, to the\naccount's own email address (never to a customer). Works whether or not\ncustomer emails are on. Not recorded in any order's email log.\n\n**Required permissions:** `settings:write`",
+        "operationId": "send_test_order_email",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrderEmailTestRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderEmailTestResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The account has no email address"
+          },
+          "401": {
+            "description": "Invalid or missing authentication token"
+          },
+          "403": {
+            "description": "Needs a Pro or Max plan, or the token lacks settings:write, or your API token doesn't have the required permissions (`settings:write`)"
+          },
+          "422": {
+            "description": "Not an order stage that emails customers"
+          },
+          "429": {
+            "description": "Too many test emails"
+          },
+          "502": {
+            "description": "The email service rejected the email"
+          },
+          "503": {
+            "description": "Email sending isn't configured"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "x-required-permissions": [
+          "settings:write"
+        ]
+      }
+    },
     "/v1/printability/{file_id}": {
       "post": {
         "tags": [
@@ -2301,7 +2606,7 @@
           "File"
         ],
         "summary": "Get Upload Id",
-        "description": "Generate an upload ID for uploading a file to the database.\n\nRequires a valid API token in the Authorization header (Bearer scheme).\nReturns an upload id that can be used with the /file/public/{upload_id} endpoint\nto upload files without authentication. The upload id expires after 1 hour.\n\nWorkflow:\n1. Call this endpoint to get an upload_id\n2. Use the upload_id with POST /file/public/{upload_id} to upload the file\n\n**Required permissions:** `files:write`",
+        "description": "Generate an upload ID for uploading a file to the database.\n\nRequires a valid API token in the Authorization header (Bearer scheme).\nReturns an upload id that can be used with the /file/public/{upload_id} endpoint\nto upload files without authentication. The upload id expires after 1 hour.\n\nWorkflow:\n1. Call this endpoint to get an upload_id\n2. POST the file to the returned upload_url (POST /file/public/{upload_id})\n3. The returned file_id is the uploaded file's id from then on\n\n**Required permissions:** `files:write`",
         "operationId": "create_upload_link",
         "responses": {
           "200": {
@@ -2340,7 +2645,7 @@
           "File"
         ],
         "summary": "Upload File Public",
-        "description": "Upload a file using a temporary upload ID (no authentication required).\n\nThis endpoint allows anonymous uploads using a temporary upload ID obtained\nfrom the /upload endpoint. The upload ID is single-use and expires after 1 hour.",
+        "description": "Upload a file using a temporary upload ID (no authentication required).\n\nThis endpoint allows anonymous uploads using a temporary upload ID obtained\nfrom the /upload endpoint. The upload ID is single-use and expires after 1 hour.\nThe file counts toward the storage limit of the account that created the\nupload ID, exactly as an authenticated upload does.",
         "operationId": "upload_file_public_v1_file_public__upload_id__post",
         "parameters": [
           {
@@ -2387,6 +2692,9 @@
           },
           "413": {
             "description": "File too large"
+          },
+          "426": {
+            "description": "The account's storage limit is reached"
           },
           "500": {
             "description": "Internal server error during upload"
@@ -3226,8 +3534,94 @@
           "Webhooks"
         ],
         "summary": "Get Webhook Deliveries",
-        "description": "**Required permissions:** `orders:read`, `webhooks:read`",
-        "operationId": "get_webhook_deliveries_v1_webhook_deliveries_get",
+        "description": "List order webhook deliveries, newest first: which event went to which endpoint, its status (pending, success or failed), the HTTP code and error of the last attempt, and when it retries next. Filter by order, endpoint or status. Requires a paid plan.\n\n**Required permissions:** `orders:read`, `webhooks:read`",
+        "operationId": "list_webhook_deliveries",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "order_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only deliveries for this order (its default order_id).",
+              "title": "Order Id"
+            },
+            "description": "Only deliveries for this order (its default order_id)."
+          },
+          {
+            "name": "webhook_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only deliveries sent to this webhook endpoint.",
+              "title": "Webhook Id"
+            },
+            "description": "Only deliveries sent to this webhook endpoint."
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "pending",
+                    "success",
+                    "failed"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only deliveries in this state. pending: not yet delivered, retrying on schedule. failed: retries exhausted or permanently rejected.",
+              "title": "Status"
+            },
+            "description": "Only deliveries in this state. pending: not yet delivered, retrying on schedule. failed: retries exhausted or permanently rejected."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "maximum": 1000,
+                  "minimum": 1
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Return at most this many deliveries.",
+              "title": "Limit"
+            },
+            "description": "Return at most this many deliveries."
+          }
+        ],
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -3236,29 +3630,34 @@
                 "schema": {
                   "anyOf": [
                     {
+                      "type": "array",
                       "items": {
                         "$ref": "#/components/schemas/WebhookDeliveryResponse"
-                      },
-                      "type": "array"
+                      }
                     },
                     {
                       "type": "null"
                     }
                   ],
-                  "title": "Response Get Webhook Deliveries V1 Webhook Deliveries Get"
+                  "title": "Response List Webhook Deliveries"
                 }
               }
             }
           },
           "403": {
             "description": "Your API token doesn't have the required permissions (`orders:read`, `webhooks:read`)"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
           }
         },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
         "x-required-permissions": [
           "orders:read",
           "webhooks:read"
@@ -3382,8 +3781,8 @@
           "Webhooks"
         ],
         "summary": "Get Webhook Endpoints",
-        "description": "**Required permissions:** `webhooks:read`",
-        "operationId": "get_webhook_endpoints_v1_webhook_endpoints_get",
+        "description": "List the webhook endpoints that receive order events: URL, whether it is active, and which events it subscribes to. Requires a paid plan.\n\n**Required permissions:** `webhooks:read`",
+        "operationId": "list_webhook_endpoints",
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -3394,7 +3793,7 @@
                     "$ref": "#/components/schemas/WebhookEndpointResponse"
                   },
                   "type": "array",
-                  "title": "Response Get Webhook Endpoints V1 Webhook Endpoints Get"
+                  "title": "Response List Webhook Endpoints"
                 }
               }
             }
@@ -3585,6 +3984,162 @@
         },
         "x-required-permissions": [
           "webhooks:delete"
+        ]
+      }
+    },
+    "/v1/widget": {
+      "get": {
+        "tags": [
+          "Widgets"
+        ],
+        "summary": "Get Widgets",
+        "description": "Get the pricing and ordering settings of each of the authenticated user's quote widgets: the shop's rates, per-filament and per-resin prices, priority options, add-ons, shipping and automatic discounts, plus the printers, filaments, resins and print settings the widget offers. Requires a valid API token.\n\n**Required permissions:** `configs:read`",
+        "operationId": "list_widgets",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/WidgetPricingResponse"
+                  },
+                  "type": "array",
+                  "title": "Response List Widgets"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Your API token doesn't have the required permissions (`configs:read`)"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "x-required-permissions": [
+          "configs:read"
+        ]
+      }
+    },
+    "/v1/widget/{widget_id}": {
+      "get": {
+        "tags": [
+          "Widgets"
+        ],
+        "summary": "Get Widget",
+        "description": "Everything about one quote widget that update_widget can change: its\nprices and pricing rules, what it quotes (FDM, resin or both), the printers,\nfilaments, resins, colors and presets it offers, ordering, scheduling and\nits look.\n\n**Required permissions:** `configs:read`",
+        "operationId": "get_widget",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "widget_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "A widget_id from list_widgets.",
+              "title": "Widget Id"
+            },
+            "description": "A widget_id from list_widgets."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WidgetSettingsResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No widget with that id on this account"
+          },
+          "403": {
+            "description": "Your API token doesn't have the required permissions (`configs:read`)"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "x-required-permissions": [
+          "configs:read"
+        ]
+      },
+      "patch": {
+        "tags": [
+          "Widgets"
+        ],
+        "summary": "Update Widget",
+        "description": "Change a quote widget; anything left out stays as it is, and a list sent\nreplaces the whole list. Changes are live on the shop's site at once:\nevery new widget quote and order uses them.\n\n**Required permissions:** `configs:write`",
+        "operationId": "update_widget",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "widget_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "A widget_id from list_widgets.",
+              "title": "Widget Id"
+            },
+            "description": "A widget_id from list_widgets."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WidgetUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WidgetSettingsResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Orders need a Pro or Max plan, or your API token doesn't have the required permissions (`configs:write`)"
+          },
+          "404": {
+            "description": "No widget with that id on this account"
+          },
+          "422": {
+            "description": "A value isn't valid (the detail says why)"
+          }
+        },
+        "x-required-permissions": [
+          "configs:write"
         ]
       }
     },
@@ -3916,6 +4471,254 @@
         "type": "object",
         "title": "Acceleration",
         "description": "Acceleration settings."
+      },
+      "AccountSettingsResponse": {
+        "properties": {
+          "first_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First Name"
+          },
+          "last_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Name"
+          },
+          "business_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Business Name",
+            "description": "The shop's name. Customer emails are sent under it (and fill {shop_name}), so it has to be set while they are on."
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency",
+            "description": "The account currency (ISO 4217 code). Quotes from the widget and orders are priced in it.",
+            "default": "USD"
+          },
+          "plan": {
+            "type": "string",
+            "title": "Plan",
+            "description": "free, pro or max."
+          },
+          "custom_order_ids_enabled": {
+            "type": "boolean",
+            "title": "Custom Order Ids Enabled",
+            "description": "Whether orders get a custom ID (prefix + number) as well as the default one."
+          },
+          "order_id_prefix": {
+            "type": "string",
+            "title": "Order Id Prefix",
+            "description": "Text before the number, e.g. \"CS-\"."
+          },
+          "order_id_start": {
+            "type": "integer",
+            "title": "Order Id Start",
+            "description": "Custom order numbers count up from here (the first order is start + 1)."
+          },
+          "next_custom_order_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Custom Order Id",
+            "description": "The custom ID the next order will get, or null while custom IDs are off."
+          },
+          "customer_emails_enabled": {
+            "type": "boolean",
+            "title": "Customer Emails Enabled",
+            "description": "Whether customers are emailed when their order moves on. Change it and the emails' wording with update_order_email_settings."
+          },
+          "file_retention_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "File Retention Days",
+            "description": "Uploaded model files older than this many days are deleted automatically (files on open orders are kept). Null keeps them forever."
+          },
+          "gcode_file_storage_enabled": {
+            "type": "boolean",
+            "title": "Gcode File Storage Enabled",
+            "description": "Keep each FDM quote's sliced G-code so it can be downloaded (Pro and Max)."
+          },
+          "sla_file_storage_enabled": {
+            "type": "boolean",
+            "title": "Sla File Storage Enabled",
+            "description": "Keep each SLA quote's slice file so it can be downloaded (Pro and Max)."
+          }
+        },
+        "type": "object",
+        "required": [
+          "plan",
+          "custom_order_ids_enabled",
+          "order_id_prefix",
+          "order_id_start",
+          "customer_emails_enabled",
+          "gcode_file_storage_enabled",
+          "sla_file_storage_enabled"
+        ],
+        "title": "AccountSettingsResponse"
+      },
+      "AccountSettingsUpdate": {
+        "properties": {
+          "first_name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First Name",
+            "description": "Can't be blank."
+          },
+          "last_name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Name",
+            "description": "Can't be blank."
+          },
+          "business_name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Business Name",
+            "description": "The shop's name. Null or \"\" removes it, which isn't allowed while customer emails are on."
+          },
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency",
+            "description": "ISO 4217 code such as USD, EUR or GBP. Also re-prices the widget and its orders in this currency (amounts are not converted)."
+          },
+          "custom_order_ids_enabled": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Custom Order Ids Enabled"
+          },
+          "order_id_prefix": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 20
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Order Id Prefix"
+          },
+          "order_id_start": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Order Id Start"
+          },
+          "file_retention_days": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 365.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "File Retention Days",
+            "description": "1 to 365 days, or null to keep uploaded files forever."
+          },
+          "gcode_file_storage_enabled": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gcode File Storage Enabled",
+            "description": "Turning it on needs a Pro or Max plan."
+          },
+          "sla_file_storage_enabled": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sla File Storage Enabled",
+            "description": "Turning it on needs a Pro or Max plan."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "AccountSettingsUpdate",
+        "description": "Send only what should change."
       },
       "Advanced": {
         "properties": {
@@ -5187,7 +5990,7 @@
                 "type": "null"
               }
             ],
-            "description": "Overhang threshold for fan activation (Bambu Studio only)",
+            "description": "Overhang threshold for fan activation (Bambu Studio and OrcaSlicer only)",
             "default": "50%"
           }
         },
@@ -5701,6 +6504,11 @@
           "timestamp": {
             "type": "string",
             "title": "Timestamp"
+          },
+          "upload_url": {
+            "type": "string",
+            "title": "Upload Url",
+            "description": "Where to POST the file as multipart field `file`, with no token: this API's /v1/file/public/{upload_id}. Single use, expires after 1 hour."
           }
         },
         "type": "object",
@@ -5708,10 +6516,11 @@
           "user_id",
           "upload_id",
           "file_id",
-          "timestamp"
+          "timestamp",
+          "upload_url"
         ],
         "title": "FileUploadLink",
-        "description": "**Response schema:**\n\n    user_id (str): The unique identifier of the user who uploaded the file.\n\n    upload_id (str): The unique identifier of for the upload session.\n\n    file_id (str): The unique identifier of the uploaded file.\n\n    timestamp (str): ISO 8601 timestamp of when the file was uploaded."
+        "description": "**Response schema:**\n\n    user_id (str): The unique identifier of the user who uploaded the file.\n\n    upload_id (str): The unique identifier of for the upload session.\n\n    file_id (str): The id the file will have once it is uploaded.\n\n    timestamp (str): ISO 8601 timestamp of when the file was uploaded.\n\n    upload_url (str): Where to POST the file (multipart field `file`), no token needed."
       },
       "FileUploadResponse": {
         "properties": {
@@ -6697,6 +7506,425 @@
         ],
         "title": "OrderDeleteResponse"
       },
+      "OrderDiscountRule": {
+        "properties": {
+          "scope": {
+            "type": "string",
+            "enum": [
+              "line_item",
+              "total_order"
+            ],
+            "title": "Scope"
+          },
+          "metric": {
+            "type": "string",
+            "enum": [
+              "quantity",
+              "grams",
+              "price"
+            ],
+            "title": "Metric"
+          },
+          "condition": {
+            "type": "string",
+            "enum": [
+              "gt",
+              "gte",
+              "eq",
+              "lt",
+              "lte"
+            ],
+            "title": "Condition"
+          },
+          "threshold": {
+            "type": "number",
+            "title": "Threshold"
+          },
+          "discount_type": {
+            "type": "string",
+            "enum": [
+              "percentage",
+              "amount"
+            ],
+            "title": "Discount Type"
+          },
+          "number": {
+            "type": "number",
+            "title": "Number"
+          }
+        },
+        "type": "object",
+        "required": [
+          "scope",
+          "metric",
+          "condition",
+          "threshold",
+          "discount_type",
+          "number"
+        ],
+        "title": "OrderDiscountRule"
+      },
+      "OrderEmailLimits": {
+        "properties": {
+          "subject": {
+            "type": "integer",
+            "title": "Subject"
+          },
+          "message": {
+            "type": "integer",
+            "title": "Message"
+          },
+          "tracker_thickness_min": {
+            "type": "integer",
+            "title": "Tracker Thickness Min"
+          },
+          "tracker_thickness_max": {
+            "type": "integer",
+            "title": "Tracker Thickness Max"
+          }
+        },
+        "type": "object",
+        "required": [
+          "subject",
+          "message",
+          "tracker_thickness_min",
+          "tracker_thickness_max"
+        ],
+        "title": "OrderEmailLimits"
+      },
+      "OrderEmailLogoFromUrlRequest": {
+        "properties": {
+          "url": {
+            "type": "string",
+            "maxLength": 2048,
+            "title": "Url",
+            "description": "Public https:// URL of a PNG, JPEG or WebP image (up to 5 MB)."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "url"
+        ],
+        "title": "OrderEmailLogoFromUrlRequest"
+      },
+      "OrderEmailSettingsLogo": {
+        "properties": {
+          "url": {
+            "type": "string",
+            "title": "Url",
+            "description": "Public URL of the logo image."
+          },
+          "width": {
+            "type": "integer",
+            "title": "Width"
+          },
+          "height": {
+            "type": "integer",
+            "title": "Height"
+          }
+        },
+        "type": "object",
+        "required": [
+          "url",
+          "width",
+          "height"
+        ],
+        "title": "OrderEmailSettingsLogo"
+      },
+      "OrderEmailSettingsResponse": {
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled",
+            "description": "Whether customers are emailed about their orders."
+          },
+          "business_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Business Name",
+            "description": "The From name and {shop_name}; emails need it."
+          },
+          "stages": {
+            "items": {
+              "$ref": "#/components/schemas/OrderEmailSettingsStage"
+            },
+            "type": "array",
+            "title": "Stages"
+          },
+          "tracker": {
+            "$ref": "#/components/schemas/OrderEmailTracker"
+          },
+          "tracker_customized": {
+            "type": "boolean",
+            "title": "Tracker Customized"
+          },
+          "logo": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OrderEmailSettingsLogo"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "variables": {
+            "items": {
+              "$ref": "#/components/schemas/OrderEmailSettingsVariable"
+            },
+            "type": "array",
+            "title": "Variables"
+          },
+          "limits": {
+            "$ref": "#/components/schemas/OrderEmailLimits"
+          }
+        },
+        "type": "object",
+        "required": [
+          "enabled",
+          "stages",
+          "tracker",
+          "tracker_customized",
+          "logo",
+          "variables",
+          "limits"
+        ],
+        "title": "OrderEmailSettingsResponse"
+      },
+      "OrderEmailSettingsStage": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "subject": {
+            "type": "string",
+            "title": "Subject"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "customized": {
+            "type": "boolean",
+            "title": "Customized",
+            "description": "False: the default wording is used."
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "label",
+          "subject",
+          "message",
+          "customized"
+        ],
+        "title": "OrderEmailSettingsStage"
+      },
+      "OrderEmailSettingsUpdate": {
+        "properties": {
+          "enabled": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Enabled",
+            "description": "Email customers when their order moves on. Turning it on needs the account's business_name (update_account_settings)."
+          },
+          "templates": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/OrderEmailStageTemplate"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Templates",
+            "description": "Keyed by stage (`in_progress`, `printing`, `completed`, `cancelled`). Stages left out are unchanged; null puts a stage back to the default wording."
+          },
+          "tracker": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OrderEmailTrackerUpdate"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The progress line's look."
+          },
+          "reset_tracker": {
+            "type": "boolean",
+            "title": "Reset Tracker",
+            "description": "Put the progress line back to its default look.",
+            "default": false
+          },
+          "remove_logo": {
+            "type": "boolean",
+            "title": "Remove Logo",
+            "description": "Take the logo out of the emails.",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "OrderEmailSettingsUpdate",
+        "description": "Send only what should change."
+      },
+      "OrderEmailSettingsVariable": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "description"
+        ],
+        "title": "OrderEmailSettingsVariable"
+      },
+      "OrderEmailStageTemplate": {
+        "properties": {
+          "subject": {
+            "type": "string",
+            "title": "Subject",
+            "description": "One line; variables allowed."
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "description": "Plain text (a blank line starts a new paragraph) or simple HTML: <p>, <br>, <strong>, <em>, <u>, <s>, <a href> (https or mailto), <ul>, <ol>, <li>. Anything else is dropped. Variables such as {first_name} are filled in for each order."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "subject",
+          "message"
+        ],
+        "title": "OrderEmailStageTemplate"
+      },
+      "OrderEmailTestRequest": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "title": "Status",
+            "description": "`in_progress`, `printing`, `completed` or `cancelled`."
+          },
+          "shipping_selected": {
+            "type": "boolean",
+            "title": "Shipping Selected",
+            "description": "Render the sample order as shipped (else picked up).",
+            "default": true
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "title": "OrderEmailTestRequest"
+      },
+      "OrderEmailTestResponse": {
+        "properties": {
+          "sent_to": {
+            "type": "string",
+            "title": "Sent To"
+          }
+        },
+        "type": "object",
+        "required": [
+          "sent_to"
+        ],
+        "title": "OrderEmailTestResponse"
+      },
+      "OrderEmailTracker": {
+        "properties": {
+          "thickness": {
+            "type": "integer",
+            "title": "Thickness",
+            "description": "Line thickness in pixels, 2 to 12."
+          },
+          "rounded": {
+            "type": "boolean",
+            "title": "Rounded",
+            "description": "Round the line's ends."
+          },
+          "color": {
+            "type": "string",
+            "title": "Color",
+            "description": "The current stage's color, `#rrggbb`."
+          }
+        },
+        "type": "object",
+        "required": [
+          "thickness",
+          "rounded",
+          "color"
+        ],
+        "title": "OrderEmailTracker",
+        "description": "The stage tracker (progress line): thickness in px, rounded ends, color."
+      },
+      "OrderEmailTrackerUpdate": {
+        "properties": {
+          "thickness": {
+            "type": "integer",
+            "title": "Thickness",
+            "description": "Line thickness in pixels, 2 to 12."
+          },
+          "rounded": {
+            "type": "boolean",
+            "title": "Rounded",
+            "description": "Round the line's ends (false: square)."
+          },
+          "color": {
+            "type": "string",
+            "title": "Color",
+            "description": "The current stage's color, `#rrggbb`."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "thickness",
+          "rounded",
+          "color"
+        ],
+        "title": "OrderEmailTrackerUpdate",
+        "description": "The progress line under the message. Send all three."
+      },
       "OrderLineItem": {
         "properties": {
           "quote_id": {
@@ -6868,6 +8096,17 @@
             ],
             "title": "Filament Weight G"
           },
+          "resin_volume_ml": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resin Volume Ml"
+          },
           "print_time_seconds": {
             "anyOf": [
               {
@@ -6882,7 +8121,7 @@
         },
         "type": "object",
         "title": "OrderLineItemEstimate",
-        "description": "Slicer estimates for one unit, from the quote."
+        "description": "Slicer estimates for one unit, from the quote.\n\n``resin_volume_ml`` is set on SLA lines only; their weight (from the resin's\ndensity) goes in ``filament_weight_g`` like an FDM line's."
       },
       "OrderLineItemFiles": {
         "properties": {
@@ -6937,6 +8176,21 @@
       },
       "OrderLineItemMaterial": {
         "properties": {
+          "technology": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "fdm",
+                  "sla"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Technology"
+          },
           "filament_id": {
             "anyOf": [
               {
@@ -6970,6 +8224,28 @@
             ],
             "title": "Filament Type"
           },
+          "resin_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resin Id"
+          },
+          "resin_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resin Name"
+          },
           "color": {
             "type": "string",
             "title": "Color"
@@ -6991,7 +8267,7 @@
           "color"
         ],
         "title": "OrderLineItemMaterial",
-        "description": "What the part is printed in: the filament and the customer's colour."
+        "description": "What the part is printed in: the filament or resin and the customer's color.\n\n``technology`` says which (null on lines saved before it existed, which are\nFDM). An SLA line names its resin in ``resin_id``/``resin_name`` and also\ncarries the resin's name and type in ``filament_name``/``filament_type``, so\ndisplays that only read those keep working."
       },
       "OrderLineItemPricing": {
         "properties": {
@@ -7526,7 +8802,7 @@
           "95%"
         ],
         "title": "OverhangFanThreshold",
-        "description": "Bambu Studio's overhang fan thresholds (Bambu Studio only).\n\nBambu replaces any other value with 95% without an error, so the API accepts\nonly these."
+        "description": "Bambu Studio's overhang fan thresholds (Bambu Studio and OrcaSlicer only).\n\nBambu replaces any other value with 95% without an error, so the API accepts\nonly these. OrcaSlicer has the same six."
       },
       "PerimeterGenerator": {
         "type": "string",
@@ -7760,7 +9036,8 @@
           "filament_color": {
             "anyOf": [
               {
-                "type": "string"
+                "type": "string",
+                "pattern": "^#?(?:[0-9A-Fa-f]{3}|[0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$"
               },
               {
                 "type": "null"
@@ -7779,7 +9056,7 @@
               }
             ],
             "title": "Auto Orient",
-            "description": "Auto-orient the model to minimize overhangs before slicing. Bambu Studio only; ignored by PrusaSlicer.",
+            "description": "Auto-orient the model to minimize overhangs before slicing. Bambu Studio and OrcaSlicer only; ignored by PrusaSlicer.",
             "default": true
           },
           "layers_and_perimeters": {
@@ -7886,6 +9163,15 @@
         "type": "object",
         "title": "PrintSettings",
         "description": "Complete print settings configuration matching print_settings.json."
+      },
+      "PrintTechnology": {
+        "type": "string",
+        "enum": [
+          "fdm",
+          "sla"
+        ],
+        "title": "PrintTechnology",
+        "description": "Which slicing technology a quote job uses."
       },
       "PrintabilityResponse": {
         "properties": {
@@ -8482,6 +9768,28 @@
               }
             ]
           },
+          "preflight_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Preflight Note"
+          },
+          "model_scale_factor": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model Scale Factor"
+          },
           "configurations": {
             "$ref": "#/components/schemas/ConfigurationInfo"
           }
@@ -8498,7 +9806,7 @@
           "configurations"
         ],
         "title": "QuoteDetailsResponse",
-        "description": "**Response schema:**\n\n    quote_id (str): The unique identifier of the quote.\n\n    user_id (str): The unique identifier of the user associated with the response.\n\n    status (str): The status of the response (e.g., 'success', 'error').\n\n    timestamp (str): The timestamp of when the response was generated.\n\n    files (FileInfo): File and G-code information.\n\n    time (TimeEstimate): Time estimation details.\n\n    pricing (PricingBreakdown): Detailed pricing breakdown.\n\n    filament_breakdown (FilamentBreakdown): Per-feature material usage,\n        including how much of the print is support. Reporting only - it does\n        not affect any price above. None for SLA quotes, for FDM quotes whose\n        G-code could not be walked, and for any FDM quote that has not finished\n        slicing yet - it is only written once the quote completes.\n\n    geometry (GeometryInfo): Build-plate geometry. SLA quotes only; None for FDM.\n\n    configurations (ConfigurationInfo): Configuration IDs and full config data."
+        "description": "**Response schema:**\n\n    quote_id (str): The unique identifier of the quote.\n\n    user_id (str): The unique identifier of the user associated with the response.\n\n    status (str): The status of the response (e.g., 'success', 'error').\n\n    timestamp (str): The timestamp of when the response was generated.\n\n    files (FileInfo): File and G-code information.\n\n    time (TimeEstimate): Time estimation details.\n\n    pricing (PricingBreakdown): Detailed pricing breakdown.\n\n    filament_breakdown (FilamentBreakdown): Per-feature material usage,\n        including how much of the print is support. Reporting only - it does\n        not affect any price above. None for SLA quotes, for FDM quotes whose\n        G-code could not be walked, and for any FDM quote that has not finished\n        slicing yet - it is only written once the quote completes.\n\n    geometry (GeometryInfo): Build-plate geometry. SLA quotes only; None for FDM.\n\n    preflight_note (str): Set when the file was changed before slicing, e.g. an STL\n\n        too small to print that was scaled from inches to millimetres. Show it to the\n\n        customer; None when the file was sliced as uploaded.\n\n    model_scale_factor (float): The factor the model was scaled by before slicing\n\n        (25.4 for inches to millimetres). None when no scaling was applied.\n\n    configurations (ConfigurationInfo): Configuration IDs and full config data."
       },
       "QuoteListResponse": {
         "properties": {
@@ -8741,7 +10049,7 @@
             "maximum": 1000000.0,
             "minimum": 0.0,
             "title": "At",
-            "description": "Where this point sits: grams on the material curve, hours on the time curve."
+            "description": "Where this point sits: grams on an FDM material curve, mL on an SLA (resin) material curve, hours on a time curve."
           },
           "rate_percent": {
             "type": "number",
@@ -9196,6 +10504,28 @@
             "title": "Cost Per Kwh",
             "description": "Electricity cost in $/kWh",
             "default": 0.12
+          },
+          "material_rate_curve": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RateCurve"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Graduated pricing for resin: scales cost_per_ml by resin volume in mL (each point's `at` is mL). Null charges the flat cost_per_ml."
+          },
+          "time_rate_curve": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RateCurve"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Graduated pricing for machine time: scales cost_per_hour by print time in hours. Null charges the flat cost_per_hour."
           }
         },
         "type": "object",
@@ -9243,6 +10573,19 @@
             "title": "Name",
             "description": "Name for this SLA print settings profile",
             "default": "Default SLA Print Settings"
+          },
+          "resin_color": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^#?(?:[0-9A-Fa-f]{3}|[0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resin Color",
+            "description": "Resin color in hex format; overrides the resin config color"
           },
           "layer_height": {
             "anyOf": [
@@ -10114,6 +11457,47 @@
         "title": "SlicerOptions",
         "description": "The FDM slicer that slices a quote and estimates its time and filament."
       },
+      "SlicerResponse": {
+        "properties": {
+          "slicer_model": {
+            "$ref": "#/components/schemas/SlicerOptions",
+            "description": "The value to send as slicer_model on a quote."
+          },
+          "label": {
+            "type": "string",
+            "title": "Label",
+            "description": "The slicer's display name."
+          },
+          "technologies": {
+            "items": {
+              "$ref": "#/components/schemas/PrintTechnology"
+            },
+            "type": "array",
+            "title": "Technologies",
+            "description": "What it slices: fdm (filament), sla (resin) or both."
+          },
+          "version": {
+            "type": "string",
+            "title": "Version",
+            "description": "The pinned slicer version quotes are sliced with."
+          },
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled",
+            "description": "False when this server has the slicer switched off; a quote that asks for it is refused with a 422."
+          }
+        },
+        "type": "object",
+        "required": [
+          "slicer_model",
+          "label",
+          "technologies",
+          "version",
+          "enabled"
+        ],
+        "title": "SlicerResponse",
+        "description": "One slicer a quote can use."
+      },
       "Speed": {
         "properties": {
           "perimeters": {
@@ -10823,6 +12207,126 @@
           "file_size": {
             "type": "number",
             "title": "File Size"
+          },
+          "triangle_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Triangle Count",
+            "description": "Total triangles across every body in the model. Null when not measured."
+          },
+          "vertex_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vertex Count",
+            "description": "Total vertices in the model. Null when not measured."
+          },
+          "body_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Body Count",
+            "description": "Bodies or placed instances in the model (1 for a plain STL). Null when not measured."
+          },
+          "bbox_x_mm": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bbox X Mm",
+            "description": "Width of the whole model as arranged, in mm. Null when not measured."
+          },
+          "bbox_y_mm": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bbox Y Mm",
+            "description": "Depth of the whole model as arranged, in mm. Null when not measured."
+          },
+          "bbox_z_mm": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bbox Z Mm",
+            "description": "Height of the whole model as arranged, in mm. Null when not measured."
+          },
+          "part_bbox_x_mm": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Part Bbox X Mm",
+            "description": "Width of the largest single part, in mm. Null when not measured."
+          },
+          "part_bbox_y_mm": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Part Bbox Y Mm",
+            "description": "Depth of the largest single part, in mm. Null when not measured."
+          },
+          "part_bbox_z_mm": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Part Bbox Z Mm",
+            "description": "Height of the largest single part, in mm. Null when not measured."
+          },
+          "mesh_analyzed_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mesh Analyzed At",
+            "description": "When the model was measured, ISO 8601. Null when not measured."
           }
         },
         "type": "object",
@@ -11206,6 +12710,1893 @@
         ],
         "title": "WebhookEventType"
       },
+      "WidgetAddon": {
+        "properties": {
+          "id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "addon_type": {
+            "type": "string",
+            "enum": [
+              "amount",
+              "percentage"
+            ],
+            "title": "Addon Type",
+            "description": "amount: `number` is charged per unit. percentage: `number`% of the line's part subtotal.",
+            "default": "amount"
+          },
+          "number": {
+            "type": "number",
+            "title": "Number",
+            "default": 0.0
+          }
+        },
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "WidgetAddon"
+      },
+      "WidgetAddonInput": {
+        "properties": {
+          "id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id",
+            "description": "Keep an existing add-on's id; new ones get one."
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 60,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "addon_type": {
+            "type": "string",
+            "enum": [
+              "amount",
+              "percentage"
+            ],
+            "title": "Addon Type",
+            "description": "amount: `number` per unit. percentage: `number`% of the line's part subtotal.",
+            "default": "amount"
+          },
+          "number": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Number"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "number"
+        ],
+        "title": "WidgetAddonInput"
+      },
+      "WidgetColor": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "hex": {
+            "type": "string",
+            "title": "Hex"
+          },
+          "filament_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Filament Id",
+            "description": "The filament this color belongs to, or null if it is offered for any."
+          },
+          "resin_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resin Id",
+            "description": "The resin this color belongs to; null for a filament color."
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "hex"
+        ],
+        "title": "WidgetColor"
+      },
+      "WidgetColorInput": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 60,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "hex": {
+            "type": "string",
+            "title": "Hex",
+            "description": "`#RRGGBB`."
+          },
+          "filament_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Filament Id",
+            "description": "The filament (in available_filament_ids) offered in this color. Set this or resin_id, not both."
+          },
+          "resin_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resin Id",
+            "description": "The resin (in available_resin_ids) offered in this color. Set this or filament_id, not both."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "hex"
+        ],
+        "title": "WidgetColorInput"
+      },
+      "WidgetDiscountRuleInput": {
+        "properties": {
+          "id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id",
+            "description": "Keep an existing rule's id; new ones get one."
+          },
+          "scope": {
+            "type": "string",
+            "enum": [
+              "line_item",
+              "total_order"
+            ],
+            "title": "Scope"
+          },
+          "metric": {
+            "type": "string",
+            "enum": [
+              "quantity",
+              "grams",
+              "price"
+            ],
+            "title": "Metric"
+          },
+          "condition": {
+            "type": "string",
+            "enum": [
+              "gt",
+              "gte",
+              "eq",
+              "lt",
+              "lte"
+            ],
+            "title": "Condition"
+          },
+          "threshold": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Threshold"
+          },
+          "discount_type": {
+            "type": "string",
+            "enum": [
+              "percentage",
+              "amount"
+            ],
+            "title": "Discount Type"
+          },
+          "number": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Number",
+            "description": "Percent off, or an amount in the widget's currency."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "scope",
+          "metric",
+          "condition",
+          "threshold",
+          "discount_type",
+          "number"
+        ],
+        "title": "WidgetDiscountRuleInput"
+      },
+      "WidgetPricingResponse": {
+        "properties": {
+          "widget_id": {
+            "type": "string",
+            "title": "Widget Id"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "is_enabled": {
+            "type": "boolean",
+            "title": "Is Enabled",
+            "description": "Whether the widget is switched on."
+          },
+          "orders_enabled": {
+            "type": "boolean",
+            "title": "Orders Enabled",
+            "description": "Whether orders can be created against this widget (create_order needs it)."
+          },
+          "technologies": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "fdm",
+                "sla"
+              ]
+            },
+            "type": "array",
+            "title": "Technologies",
+            "description": "What the widget quotes: fdm (filament, queue_fdm_quote), sla (resin, queue_sla_quote) or both."
+          },
+          "default_printer_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Default Printer Id",
+            "description": "The FDM printer every filament quote is sliced on."
+          },
+          "default_slicer": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Default Slicer",
+            "description": "The slicer widget quotes use (slicer_model on a quote): prusa_slicer, bambu_studio, orca_slicer."
+          },
+          "available_filament_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Available Filament Ids",
+            "description": "Filaments customers can choose from."
+          },
+          "available_print_settings_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Available Print Settings Ids",
+            "description": "Print setting presets customers can choose from."
+          },
+          "available_colors": {
+            "items": {
+              "$ref": "#/components/schemas/WidgetColor"
+            },
+            "type": "array",
+            "title": "Available Colors"
+          },
+          "pricing_config": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PricingConfig"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The shop's rates, in the shape queue_fdm_quote takes as pricing_config. Null if the widget has no pricing configured."
+          },
+          "filament_pricing_overrides": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "type": "object",
+            "title": "Filament Pricing Overrides",
+            "description": "Per-filament cost_per_gram, keyed by filament_id. Replaces pricing_config.cost_per_gram when quoting that filament."
+          },
+          "default_sla_printer_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Default Sla Printer Id",
+            "description": "The SLA printer every resin quote is sliced on (sla_printer_id)."
+          },
+          "available_resin_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Available Resin Ids",
+            "description": "Resins customers can choose from."
+          },
+          "available_sla_print_settings_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Available Sla Print Settings Ids",
+            "description": "SLA print setting presets customers can choose from."
+          },
+          "sla_pricing_config": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SLAPricingConfig"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The shop's resin rates, in the shape queue_sla_quote takes as pricing_config (base_price and currency are the widget's, shared with pricing_config). Null if the widget has no resin pricing."
+          },
+          "resin_pricing_overrides": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "type": "object",
+            "title": "Resin Pricing Overrides",
+            "description": "Per-resin cost_per_ml, keyed by resin_id. Replaces sla_pricing_config.cost_per_ml when quoting that resin."
+          },
+          "base_price_application": {
+            "type": "string",
+            "enum": [
+              "per_item",
+              "per_line_item",
+              "per_order",
+              "minimum_spend"
+            ],
+            "title": "Base Price Application",
+            "description": "How the base price is charged on an order: per_item (on every unit), per_line_item (once per line), per_order (once per order) or minimum_spend (tops the order up to the base price).",
+            "default": "per_item"
+          },
+          "priority_scope": {
+            "type": "string",
+            "enum": [
+              "per_order",
+              "per_item"
+            ],
+            "title": "Priority Scope",
+            "default": "per_order"
+          },
+          "priority_options": {
+            "items": {
+              "$ref": "#/components/schemas/WidgetPriorityOption"
+            },
+            "type": "array",
+            "title": "Priority Options"
+          },
+          "addons_enabled": {
+            "type": "boolean",
+            "title": "Addons Enabled",
+            "default": false
+          },
+          "addons": {
+            "items": {
+              "$ref": "#/components/schemas/WidgetAddon"
+            },
+            "type": "array",
+            "title": "Addons"
+          },
+          "quality_enabled": {
+            "type": "boolean",
+            "title": "Quality Enabled",
+            "default": false
+          },
+          "quality_options": {
+            "items": {
+              "$ref": "#/components/schemas/WidgetQualityOption"
+            },
+            "type": "array",
+            "title": "Quality Options"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency",
+            "description": "The currency orders are charged in.",
+            "default": "USD"
+          },
+          "base_shipping_cost": {
+            "type": "number",
+            "title": "Base Shipping Cost",
+            "description": "Shipping charged when an order has shipping_selected, in the order currency.",
+            "default": 0.0
+          },
+          "discount_rules": {
+            "items": {
+              "$ref": "#/components/schemas/OrderDiscountRule"
+            },
+            "type": "array",
+            "title": "Discount Rules",
+            "description": "Automatic discounts the server applies to every order that meets them."
+          },
+          "has_discount_codes": {
+            "type": "boolean",
+            "title": "Has Discount Codes",
+            "description": "Whether the shop has discount codes. The codes themselves are not returned; apply one only if the customer supplies it.",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "widget_id",
+          "is_enabled",
+          "orders_enabled"
+        ],
+        "title": "WidgetPricingResponse"
+      },
+      "WidgetPriorityOption": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "surcharge": {
+            "type": "number",
+            "title": "Surcharge",
+            "description": "Flat surcharge in the widget's currency. Charged per unit under the per_item priority_scope; under per_order the highest line surcharge is charged once.",
+            "default": 0.0
+          },
+          "is_default": {
+            "type": "boolean",
+            "title": "Is Default",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "WidgetPriorityOption"
+      },
+      "WidgetPriorityOptionInput": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 60,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "surcharge": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Surcharge",
+            "description": "Flat surcharge in the widget's currency.",
+            "default": 0.0
+          },
+          "is_default": {
+            "type": "boolean",
+            "title": "Is Default",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "WidgetPriorityOptionInput"
+      },
+      "WidgetQualityOption": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "layer_height": {
+            "type": "number",
+            "title": "Layer Height",
+            "description": "Layer height in mm that replaces the print setting's own when chosen."
+          },
+          "sla_layer_height": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sla Layer Height",
+            "description": "Resin layer height in mm that replaces the SLA print setting's own when chosen. Null keeps the SLA print setting's layer height."
+          },
+          "is_default": {
+            "type": "boolean",
+            "title": "Is Default",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "layer_height"
+        ],
+        "title": "WidgetQualityOption"
+      },
+      "WidgetQualityOptionInput": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 60,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "layer_height": {
+            "type": "number",
+            "maximum": 0.6,
+            "minimum": 0.04,
+            "title": "Layer Height",
+            "description": "mm."
+          },
+          "sla_layer_height": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 0.3,
+                "minimum": 0.01
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sla Layer Height",
+            "description": "Resin layer height in mm for this tier; null keeps the SLA preset's."
+          },
+          "is_default": {
+            "type": "boolean",
+            "title": "Is Default",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "layer_height"
+        ],
+        "title": "WidgetQualityOptionInput"
+      },
+      "WidgetRatesUpdate": {
+        "properties": {
+          "cost_per_hour": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost Per Hour"
+          },
+          "cost_per_gram": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost Per Gram"
+          },
+          "base_price": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Base Price"
+          },
+          "printer_watts": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Printer Watts"
+          },
+          "cost_per_kwh": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost Per Kwh"
+          },
+          "material_rate_curve": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RateCurve"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Graduated material pricing; send null to charge the flat cost_per_gram."
+          },
+          "time_rate_curve": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RateCurve"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Graduated time pricing; send null to charge the flat cost_per_hour."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "WidgetRatesUpdate",
+        "description": "The shop's rates. The currency is the account's (update_account_settings)."
+      },
+      "WidgetSLARatesUpdate": {
+        "properties": {
+          "cost_per_hour": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost Per Hour"
+          },
+          "cost_per_ml": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost Per Ml"
+          },
+          "printer_watts": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Printer Watts"
+          },
+          "cost_per_kwh": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost Per Kwh"
+          },
+          "material_rate_curve": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RateCurve"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Graduated resin pricing by mL; send null to charge the flat cost_per_ml."
+          },
+          "time_rate_curve": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RateCurve"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Graduated time pricing; send null to charge the flat cost_per_hour."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "WidgetSLARatesUpdate",
+        "description": "The shop's resin rates. The base price and currency are shared with the\nFDM rates (``pricing``) and the account."
+      },
+      "WidgetScheduling": {
+        "properties": {
+          "minimum_lead_days": {
+            "type": "integer",
+            "maximum": 365.0,
+            "minimum": 0.0,
+            "title": "Minimum Lead Days",
+            "description": "Earliest deadline, in days from today.",
+            "default": 0
+          },
+          "days_available": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "sunday",
+                "monday",
+                "tuesday",
+                "wednesday",
+                "thursday",
+                "friday",
+                "saturday"
+              ]
+            },
+            "type": "array",
+            "title": "Days Available",
+            "description": "Weekdays a deadline can fall on."
+          },
+          "time_off_ranges": {
+            "items": {
+              "$ref": "#/components/schemas/WidgetTimeOffRange"
+            },
+            "type": "array",
+            "title": "Time Off Ranges",
+            "description": "Dates a deadline can't fall on."
+          }
+        },
+        "type": "object",
+        "title": "WidgetScheduling"
+      },
+      "WidgetSchedulingUpdate": {
+        "properties": {
+          "minimum_lead_days": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 365.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Minimum Lead Days"
+          },
+          "days_available": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "sunday",
+                    "monday",
+                    "tuesday",
+                    "wednesday",
+                    "thursday",
+                    "friday",
+                    "saturday"
+                  ]
+                },
+                "type": "array",
+                "minItems": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Days Available"
+          },
+          "time_off_ranges": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/WidgetTimeOffRange"
+                },
+                "type": "array",
+                "maxItems": 50
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Time Off Ranges"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "WidgetSchedulingUpdate"
+      },
+      "WidgetSettingsResponse": {
+        "properties": {
+          "widget_id": {
+            "type": "string",
+            "title": "Widget Id"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "is_enabled": {
+            "type": "boolean",
+            "title": "Is Enabled",
+            "description": "Whether the widget is switched on."
+          },
+          "orders_enabled": {
+            "type": "boolean",
+            "title": "Orders Enabled",
+            "description": "Whether orders can be created against this widget (create_order needs it)."
+          },
+          "technologies": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "fdm",
+                "sla"
+              ]
+            },
+            "type": "array",
+            "title": "Technologies",
+            "description": "What the widget quotes: fdm (filament, queue_fdm_quote), sla (resin, queue_sla_quote) or both."
+          },
+          "default_printer_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Default Printer Id",
+            "description": "The FDM printer every filament quote is sliced on."
+          },
+          "default_slicer": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Default Slicer",
+            "description": "The slicer widget quotes use (slicer_model on a quote): prusa_slicer, bambu_studio, orca_slicer."
+          },
+          "available_filament_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Available Filament Ids",
+            "description": "Filaments customers can choose from."
+          },
+          "available_print_settings_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Available Print Settings Ids",
+            "description": "Print setting presets customers can choose from."
+          },
+          "available_colors": {
+            "items": {
+              "$ref": "#/components/schemas/WidgetColor"
+            },
+            "type": "array",
+            "title": "Available Colors"
+          },
+          "pricing_config": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PricingConfig"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The shop's rates, in the shape queue_fdm_quote takes as pricing_config. Null if the widget has no pricing configured."
+          },
+          "filament_pricing_overrides": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "type": "object",
+            "title": "Filament Pricing Overrides",
+            "description": "Per-filament cost_per_gram, keyed by filament_id. Replaces pricing_config.cost_per_gram when quoting that filament."
+          },
+          "default_sla_printer_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Default Sla Printer Id",
+            "description": "The SLA printer every resin quote is sliced on (sla_printer_id)."
+          },
+          "available_resin_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Available Resin Ids",
+            "description": "Resins customers can choose from."
+          },
+          "available_sla_print_settings_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Available Sla Print Settings Ids",
+            "description": "SLA print setting presets customers can choose from."
+          },
+          "sla_pricing_config": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SLAPricingConfig"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The shop's resin rates, in the shape queue_sla_quote takes as pricing_config (base_price and currency are the widget's, shared with pricing_config). Null if the widget has no resin pricing."
+          },
+          "resin_pricing_overrides": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "type": "object",
+            "title": "Resin Pricing Overrides",
+            "description": "Per-resin cost_per_ml, keyed by resin_id. Replaces sla_pricing_config.cost_per_ml when quoting that resin."
+          },
+          "base_price_application": {
+            "type": "string",
+            "enum": [
+              "per_item",
+              "per_line_item",
+              "per_order",
+              "minimum_spend"
+            ],
+            "title": "Base Price Application",
+            "description": "How the base price is charged on an order: per_item (on every unit), per_line_item (once per line), per_order (once per order) or minimum_spend (tops the order up to the base price).",
+            "default": "per_item"
+          },
+          "priority_scope": {
+            "type": "string",
+            "enum": [
+              "per_order",
+              "per_item"
+            ],
+            "title": "Priority Scope",
+            "default": "per_order"
+          },
+          "priority_options": {
+            "items": {
+              "$ref": "#/components/schemas/WidgetPriorityOption"
+            },
+            "type": "array",
+            "title": "Priority Options"
+          },
+          "addons_enabled": {
+            "type": "boolean",
+            "title": "Addons Enabled",
+            "default": false
+          },
+          "addons": {
+            "items": {
+              "$ref": "#/components/schemas/WidgetAddon"
+            },
+            "type": "array",
+            "title": "Addons"
+          },
+          "quality_enabled": {
+            "type": "boolean",
+            "title": "Quality Enabled",
+            "default": false
+          },
+          "quality_options": {
+            "items": {
+              "$ref": "#/components/schemas/WidgetQualityOption"
+            },
+            "type": "array",
+            "title": "Quality Options"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency",
+            "description": "The currency orders are charged in.",
+            "default": "USD"
+          },
+          "base_shipping_cost": {
+            "type": "number",
+            "title": "Base Shipping Cost",
+            "description": "Shipping charged when an order has shipping_selected, in the order currency.",
+            "default": 0.0
+          },
+          "discount_rules": {
+            "items": {
+              "$ref": "#/components/schemas/OrderDiscountRule"
+            },
+            "type": "array",
+            "title": "Discount Rules",
+            "description": "Automatic discounts the server applies to every order that meets them."
+          },
+          "has_discount_codes": {
+            "type": "boolean",
+            "title": "Has Discount Codes",
+            "description": "Whether the shop has discount codes. The codes themselves are not returned; apply one only if the customer supplies it.",
+            "default": false
+          },
+          "show_3d_viewer": {
+            "type": "boolean",
+            "title": "Show 3D Viewer",
+            "default": true
+          },
+          "batch_quotes_enabled": {
+            "type": "boolean",
+            "title": "Batch Quotes Enabled",
+            "default": false
+          },
+          "show_discounted_quote": {
+            "type": "boolean",
+            "title": "Show Discounted Quote",
+            "description": "Show automatic discounts in the quoted price, before checkout.",
+            "default": false
+          },
+          "scheduling": {
+            "$ref": "#/components/schemas/WidgetScheduling"
+          },
+          "orders_notification_email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Orders Notification Email",
+            "description": "Where the shop is told about new orders."
+          },
+          "orders_confirmation_message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Orders Confirmation Message",
+            "description": "Shown to the customer after they order."
+          },
+          "styling": {
+            "$ref": "#/components/schemas/WidgetStyling"
+          }
+        },
+        "type": "object",
+        "required": [
+          "widget_id",
+          "is_enabled",
+          "orders_enabled"
+        ],
+        "title": "WidgetSettingsResponse",
+        "description": "Everything update_widget can change, plus the pricing list_widgets returns."
+      },
+      "WidgetStyling": {
+        "properties": {
+          "theme": {
+            "type": "string",
+            "enum": [
+              "light",
+              "dark",
+              "system"
+            ],
+            "title": "Theme",
+            "default": "light"
+          },
+          "background_color": {
+            "type": "string",
+            "title": "Background Color",
+            "default": "#FFFFFF"
+          },
+          "card_color": {
+            "type": "string",
+            "title": "Card Color",
+            "default": "#FFFFFF"
+          },
+          "border_color": {
+            "type": "string",
+            "title": "Border Color",
+            "default": "#E5E7EB"
+          },
+          "text_color": {
+            "type": "string",
+            "title": "Text Color",
+            "default": "#1F2937"
+          },
+          "button_color": {
+            "type": "string",
+            "title": "Button Color",
+            "default": "#7C3AED"
+          },
+          "card_radius": {
+            "type": "integer",
+            "title": "Card Radius",
+            "default": 12
+          },
+          "muted_card_radius": {
+            "type": "integer",
+            "title": "Muted Card Radius",
+            "default": 12
+          },
+          "button_radius": {
+            "type": "integer",
+            "title": "Button Radius",
+            "default": 8
+          },
+          "counter_button_radius": {
+            "type": "integer",
+            "title": "Counter Button Radius",
+            "default": 8
+          },
+          "input_radius": {
+            "type": "integer",
+            "title": "Input Radius",
+            "default": 6
+          },
+          "show_border": {
+            "type": "boolean",
+            "title": "Show Border",
+            "default": true
+          },
+          "shadow": {
+            "type": "string",
+            "enum": [
+              "none",
+              "light",
+              "medium",
+              "heavy"
+            ],
+            "title": "Shadow",
+            "default": "light"
+          }
+        },
+        "type": "object",
+        "title": "WidgetStyling"
+      },
+      "WidgetStylingUpdate": {
+        "properties": {
+          "theme": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "light",
+                  "dark",
+                  "system"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Theme"
+          },
+          "background_color": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Background Color"
+          },
+          "card_color": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Card Color"
+          },
+          "border_color": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Border Color"
+          },
+          "text_color": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Text Color"
+          },
+          "button_color": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Button Color"
+          },
+          "card_radius": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 48.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Card Radius"
+          },
+          "muted_card_radius": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 48.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Muted Card Radius"
+          },
+          "button_radius": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 48.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Button Radius"
+          },
+          "counter_button_radius": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 48.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Counter Button Radius"
+          },
+          "input_radius": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 48.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Input Radius"
+          },
+          "show_border": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Show Border"
+          },
+          "shadow": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "none",
+                  "light",
+                  "medium",
+                  "heavy"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Shadow"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "WidgetStylingUpdate"
+      },
+      "WidgetTimeOffRange": {
+        "properties": {
+          "start_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Start Date"
+          },
+          "end_date": {
+            "type": "string",
+            "format": "date",
+            "title": "End Date"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "start_date",
+          "end_date"
+        ],
+        "title": "WidgetTimeOffRange"
+      },
+      "WidgetUpdate": {
+        "properties": {
+          "name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "is_enabled": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Is Enabled",
+            "description": "Switch the widget on or off on the shop's site."
+          },
+          "technologies": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "fdm",
+                    "sla"
+                  ]
+                },
+                "type": "array",
+                "minItems": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Technologies",
+            "description": "What the widget quotes: [\"fdm\"], [\"sla\"] or both. Resin needs default_sla_printer_id, available_resin_ids and available_sla_print_settings_ids."
+          },
+          "default_printer_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Default Printer Id",
+            "description": "An FDM printer from list_printers."
+          },
+          "default_slicer": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "prusa_slicer",
+                  "bambu_studio",
+                  "orca_slicer"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Default Slicer"
+          },
+          "available_filament_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array",
+                "minItems": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Available Filament Ids",
+            "description": "Filaments from list_filaments that customers can pick."
+          },
+          "available_print_settings_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array",
+                "minItems": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Available Print Settings Ids",
+            "description": "Presets from list_print_settings that customers can pick."
+          },
+          "available_colors": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/WidgetColorInput"
+                },
+                "type": "array",
+                "maxItems": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Available Colors",
+            "description": "Every available filament needs at least one color (when the widget quotes FDM). Resin colors are optional."
+          },
+          "default_sla_printer_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Default Sla Printer Id",
+            "description": "An SLA printer from list_sla_printers."
+          },
+          "available_resin_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array",
+                "minItems": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Available Resin Ids",
+            "description": "Resins from list_sla_resins that customers can pick."
+          },
+          "available_sla_print_settings_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array",
+                "minItems": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Available Sla Print Settings Ids",
+            "description": "Presets from list_sla_print_settings that customers can pick."
+          },
+          "pricing": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WidgetRatesUpdate"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The shop's rates; fields left out keep their value."
+          },
+          "base_price_application": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "per_item",
+                  "per_line_item",
+                  "per_order",
+                  "minimum_spend"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Base Price Application"
+          },
+          "filament_pricing_overrides": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "number"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Filament Pricing Overrides",
+            "description": "cost_per_gram per filament_id, replacing the general rate for that filament."
+          },
+          "sla_pricing": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WidgetSLARatesUpdate"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The shop's resin rates; fields left out keep their value."
+          },
+          "resin_pricing_overrides": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "number"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resin Pricing Overrides",
+            "description": "cost_per_ml per resin_id, replacing the general resin rate for that resin."
+          },
+          "priority_scope": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "per_order",
+                  "per_item"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Priority Scope"
+          },
+          "priority_options": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/WidgetPriorityOptionInput"
+                },
+                "type": "array",
+                "maxItems": 10,
+                "minItems": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Priority Options",
+            "description": "Turnaround choices; exactly one is the default (the first, if none is marked)."
+          },
+          "addons_enabled": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Addons Enabled"
+          },
+          "addons": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/WidgetAddonInput"
+                },
+                "type": "array",
+                "maxItems": 10
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Addons"
+          },
+          "quality_enabled": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quality Enabled"
+          },
+          "quality_options": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/WidgetQualityOptionInput"
+                },
+                "type": "array",
+                "maxItems": 6
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quality Options",
+            "description": "Layer heights the customer can pick; names unique, one default."
+          },
+          "batch_quotes_enabled": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Batch Quotes Enabled"
+          },
+          "show_discounted_quote": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Show Discounted Quote"
+          },
+          "show_3d_viewer": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Show 3D Viewer"
+          },
+          "scheduling": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WidgetSchedulingUpdate"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "orders_enabled": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Orders Enabled",
+            "description": "Let customers order through the widget. Needs a Pro or Max plan and orders_notification_email."
+          },
+          "orders_notification_email": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 320
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Orders Notification Email"
+          },
+          "orders_confirmation_message": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 1000,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Orders Confirmation Message"
+          },
+          "base_shipping_cost": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Base Shipping Cost",
+            "description": "Charged when the customer picks shipping, in the widget's currency."
+          },
+          "discount_rules": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/WidgetDiscountRuleInput"
+                },
+                "type": "array",
+                "maxItems": 20
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Discount Rules",
+            "description": "Automatic discounts."
+          },
+          "styling": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WidgetStylingUpdate"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "WidgetUpdate",
+        "description": "Send only what should change; lists replace the whole list."
+      },
       "WipeTower": {
         "properties": {
           "enable": {
@@ -11262,56 +14653,6 @@
         ],
         "title": "XYZDimensions",
         "description": "**Schema for XYZ dimensions:**\n\n    x (float): The X dimension in mm.\n\n    y (float): The Y dimension in mm.\n\n    z (float): The Z dimension in mm."
-      },
-      "SlicerResponse": {
-        "properties": {
-          "slicer_model": {
-            "$ref": "#/components/schemas/SlicerOptions",
-            "description": "The value to send as slicer_model on a quote."
-          },
-          "label": {
-            "type": "string",
-            "title": "Label",
-            "description": "The slicer's display name."
-          },
-          "technologies": {
-            "items": {
-              "$ref": "#/components/schemas/PrintTechnology"
-            },
-            "type": "array",
-            "title": "Technologies",
-            "description": "What it slices: fdm (filament), sla (resin) or both."
-          },
-          "version": {
-            "type": "string",
-            "title": "Version",
-            "description": "The pinned slicer version quotes are sliced with."
-          },
-          "enabled": {
-            "type": "boolean",
-            "title": "Enabled",
-            "description": "False when this server has the slicer switched off; a quote that asks for it is refused with a 422."
-          }
-        },
-        "type": "object",
-        "required": [
-          "slicer_model",
-          "label",
-          "technologies",
-          "version",
-          "enabled"
-        ],
-        "title": "SlicerResponse",
-        "description": "One slicer a quote can use."
-      },
-      "PrintTechnology": {
-        "type": "string",
-        "enum": [
-          "fdm",
-          "sla"
-        ],
-        "title": "PrintTechnology",
-        "description": "Which slicing technology a quote job uses."
       }
     },
     "securitySchemes": {
