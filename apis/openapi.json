@@ -3696,7 +3696,7 @@
           "Convert Files"
         ],
         "summary": "Convert Bambu To Json",
-        "description": "Convert a Bambu Studio profile export to intermediate JSON format. Accepts .bbscfg, .bbsflmt, .zip (Printer/Filament/Process preset bundles), a raw .json preset, or a sliced .gcode file whose CONFIG_BLOCK carries the resolved presets. Returns only the categories that were present in the upload; each present category is returned as a list of resolved configs.\n\n**Required permissions:** `convert`",
+        "description": "Convert a Bambu Studio or OrcaSlicer profile export to intermediate JSON format. Accepts .bbscfg, .bbsflmt, .zip (Printer/Filament/Process preset bundles), OrcaSlicer's .orca_printer, .orca_filament and .orca_bundle, a raw .json preset (either slicer), or a sliced .gcode file whose CONFIG_BLOCK carries the resolved presets. Returns only the categories that were present in the upload; each present category is returned as a list of resolved configs. A `warnings` list is added when a preset's Bambu system parent couldn't be found, so only the settings saved in the preset itself were imported.\n\n**Required permissions:** `convert`",
         "operationId": "convert_bambu_to_json_v1_convert_bambu_to_json_post",
         "requestBody": {
           "content": {
@@ -3744,6 +3744,43 @@
         ],
         "x-required-permissions": [
           "convert"
+        ]
+      }
+    },
+    "/v1/slicers": {
+      "get": {
+        "tags": [
+          "Slicers"
+        ],
+        "summary": "List Slicers",
+        "description": "List the slicers a quote can use: the slicer_model value, display name, technologies, pinned version and whether this server has it enabled. Requires a valid API token.\n\n**Required permissions:** `configs:read`",
+        "operationId": "list_slicers",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SlicerResponse"
+                  },
+                  "type": "array",
+                  "title": "Response List Slicers"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Your API token doesn't have the required permissions (`configs:read`)"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "x-required-permissions": [
+          "configs:read"
         ]
       }
     }
@@ -4019,7 +4056,7 @@
             "type": "string",
             "format": "binary",
             "title": "File",
-            "description": "Bambu Studio profile export (.bbscfg, .bbsflmt, .zip, .json) or a sliced .gcode file"
+            "description": "Bambu Studio or OrcaSlicer profile export (.bbscfg, .bbsflmt, .zip, .orca_printer, .orca_filament, .orca_bundle, .json) or a sliced .gcode file"
           }
         },
         "type": "object",
@@ -4214,7 +4251,7 @@
           "filament_config"
         ],
         "title": "ConfigurationInfo",
-        "description": "**Configuration IDs and full config data:**\n\n    printer_id (str): The unique identifier of the printer configuration used.\n\n    filament_id (str): The unique identifier of the filament configuration used.\n\n    slicer_model (str): The slicer model used for time estimation (e.g., 'prusa_slicer', 'bambu_studio').\n\n    quote_config (dict): The quote configuration parameters.\n\n    print_config (dict): The print configuration data.\n\n    printer_config (dict): The printer settings data.\n\n    filament_config (dict): The filament configuration data."
+        "description": "**Configuration IDs and full config data:**\n\n    printer_id (str): The unique identifier of the printer configuration used.\n\n    filament_id (str): The unique identifier of the filament configuration used.\n\n    slicer_model (str): The slicer that sliced the quote: 'prusa_slicer', 'bambu_studio' or 'orca_slicer'.\n\n    quote_config (dict): The quote configuration parameters.\n\n    print_config (dict): The print configuration data.\n\n    printer_config (dict): The printer settings data.\n\n    filament_config (dict): The filament configuration data."
       },
       "CreateFilamentConfigResponse": {
         "properties": {
@@ -8367,7 +8404,7 @@
                 "type": "null"
               }
             ],
-            "description": "Slicer behavior to be used when calculating the quote times.",
+            "description": "Slicer that slices the model and estimates its time and filament: prusa_slicer (default), bambu_studio or orca_slicer. They estimate differently, so the same model and settings get different quotes.",
             "default": "prusa_slicer"
           },
           "pricing_config": {
@@ -10071,10 +10108,11 @@
         "type": "string",
         "enum": [
           "prusa_slicer",
-          "bambu_studio"
+          "bambu_studio",
+          "orca_slicer"
         ],
         "title": "SlicerOptions",
-        "description": "Slicer options."
+        "description": "The FDM slicer that slices a quote and estimates its time and filament."
       },
       "Speed": {
         "properties": {
@@ -11224,6 +11262,56 @@
         ],
         "title": "XYZDimensions",
         "description": "**Schema for XYZ dimensions:**\n\n    x (float): The X dimension in mm.\n\n    y (float): The Y dimension in mm.\n\n    z (float): The Z dimension in mm."
+      },
+      "SlicerResponse": {
+        "properties": {
+          "slicer_model": {
+            "$ref": "#/components/schemas/SlicerOptions",
+            "description": "The value to send as slicer_model on a quote."
+          },
+          "label": {
+            "type": "string",
+            "title": "Label",
+            "description": "The slicer's display name."
+          },
+          "technologies": {
+            "items": {
+              "$ref": "#/components/schemas/PrintTechnology"
+            },
+            "type": "array",
+            "title": "Technologies",
+            "description": "What it slices: fdm (filament), sla (resin) or both."
+          },
+          "version": {
+            "type": "string",
+            "title": "Version",
+            "description": "The pinned slicer version quotes are sliced with."
+          },
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled",
+            "description": "False when this server has the slicer switched off; a quote that asks for it is refused with a 422."
+          }
+        },
+        "type": "object",
+        "required": [
+          "slicer_model",
+          "label",
+          "technologies",
+          "version",
+          "enabled"
+        ],
+        "title": "SlicerResponse",
+        "description": "One slicer a quote can use."
+      },
+      "PrintTechnology": {
+        "type": "string",
+        "enum": [
+          "fdm",
+          "sla"
+        ],
+        "title": "PrintTechnology",
+        "description": "Which slicing technology a quote job uses."
       }
     },
     "securitySchemes": {

@@ -62,6 +62,25 @@ A `Failed` row with a `4xx` code means your server rejected the request; a `5xx`
 or a missing code means it errored or timed out, and Cloud Slicer will retry it on
 its own (see [Delivery, retries, and failures](#delivery-retries-and-failures)).
 
+## Endpoint URL requirements
+
+A destination must be a public HTTPS URL on port 443, for example
+`https://example.com/hooks/cloud-slicer`. Creating or updating an endpoint
+(dashboard, or `POST`/`PATCH /v1/webhook/endpoint`) returns `422` if the URL:
+
+- does not start with `https://`, or names a port other than 443;
+- carries credentials (`user:pass@`);
+- is an IP address in a private or reserved range, or an internal-only name such as
+  `localhost`, `*.local` or `*.internal`;
+- has a hostname that resolves to any non-public address.
+
+The address is checked again on every delivery, so an endpoint whose DNS later
+points at a private address is refused, and the delivery connects to the address it
+checked. A hostname that does not resolve yet is accepted on create, since it may
+not be live, but the delivery check still applies. The only exceptions are the
+API's two self-test paths, `/v1/webhook/example/endpoint` and
+`/v1/webhook/example/destination`.
+
 ## Events
 
 Three event types, all about orders:
@@ -128,46 +147,82 @@ Notable `data` fields:
 
 Each POST carries these headers:
 
-- **`X-CloudSlicer-Signature-SHA256`**: HMAC-SHA256 of the raw body, hex encoded.
+- **`X-CloudSlicer-Signature`**: `t=<unix seconds>,v1=<hex HMAC-SHA256>`. The
+  recommended way to verify a delivery.
+- **`X-CloudSlicer-Timestamp`**: the same `t`, as Unix seconds. It is fresh on every
+  attempt, so a retry carries a new timestamp and a new signature.
+- **`X-CloudSlicer-Signature-SHA256`**: the legacy signature, still sent unchanged
+  (see [Legacy signature](#legacy-signature)).
 - **`X-CloudSlicer-Event-Id`**: matches `event_id` in the body.
 - **`X-CloudSlicer-Event-Type`**: for example `order.updated`.
 - **`X-CloudSlicer-Attempt`**: the attempt counter, starting at `1`.
 
-The signature is
-`HMAC_SHA256(key = signing_secret, message = raw_request_body).hexdigest()`, where
+The `v1` value is
+`HMAC_SHA256(key = signing_secret, message = "<t>." + raw_request_body).hexdigest()`,
+where `<t>` is the timestamp as decimal text, a literal `.` follows it, and
 `signing_secret` is the **entire secret string** shown for the endpoint, any
-`whsec_` prefix included. Compute it over the bytes you received, before any JSON
-parse or re-serialization, and compare with a constant-time check.
+`whsec_` prefix included. Because the timestamp is part of what is signed, someone
+who captures a delivery cannot replay it later: changing the timestamp breaks the
+signature.
+
+To verify a delivery:
+
+1. Parse `t` and `v1` from `X-CloudSlicer-Signature`.
+2. Reject it if `|now - t|` is more than **300 seconds** (5 minutes). Keep your
+   server clock in sync.
+3. Compute the HMAC over `"<t>."` followed by the bytes you received, before any
+   JSON parse or re-serialization.
+4. Compare it with `v1` in constant time. Reject on a mismatch.
+5. Dedupe on `event_id`. Delivery is at-least-once and a retry keeps the same
+   `event_id`, so store the ids you have processed.
 
 <CodeTabs>
 
 ```python
 import hashlib
 import hmac
+import time
 from flask import Flask, request, abort
 
 SIGNING_SECRET = "YOUR_SIGNING_SECRET"  # the full string shown for the endpoint
+TOLERANCE_SECONDS = 300
 
 def signature_ok(raw_body: bytes, signature_header: str) -> bool:
+    parts = dict(
+        item.strip().split("=", 1)
+        for item in signature_header.split(",")
+        if "=" in item
+    )
+    try:
+        timestamp = int(parts["t"])
+        received = parts["v1"]
+    except (KeyError, ValueError):
+        return False
+    if abs(time.time() - timestamp) > TOLERANCE_SECONDS:
+        return False
     expected = hmac.new(
         SIGNING_SECRET.encode("utf-8"),
-        raw_body,
+        f"{timestamp}.".encode() + raw_body,
         hashlib.sha256,
     ).hexdigest()
-    return hmac.compare_digest(expected, signature_header)
+    return hmac.compare_digest(expected, received)
 
 app = Flask(__name__)
+seen_event_ids = set()  # use a database or cache with an expiry in production
 
 @app.post("/cloud-slicer/webhooks")
 def receive():
     if not signature_ok(
         request.get_data(),  # raw bytes, not request.json
-        request.headers.get("X-CloudSlicer-Signature-SHA256", ""),
+        request.headers.get("X-CloudSlicer-Signature", ""),
     ):
         abort(401)
 
     event = request.get_json()
-    # Persist event["event_id"], enqueue work, then return fast.
+    if event["event_id"] in seen_event_ids:
+        return "", 200  # already handled; acknowledge so it is not retried
+    seen_event_ids.add(event["event_id"])
+    # Enqueue work, then return fast.
     return "", 200
 ```
 
@@ -176,30 +231,45 @@ import crypto from "node:crypto";
 import express from "express";
 
 const SIGNING_SECRET = "YOUR_SIGNING_SECRET"; // the full string shown for the endpoint
+const TOLERANCE_SECONDS = 300;
 
 function signatureOk(rawBody: Buffer, signatureHeader: string): boolean {
+  const parts: Record<string, string> = {};
+  for (const item of signatureHeader.split(",")) {
+    const [key, ...rest] = item.trim().split("=");
+    parts[key] = rest.join("=");
+  }
+  const timestamp = Number(parts.t);
+  const received = parts.v1;
+  if (!Number.isInteger(timestamp) || !received) return false;
+  if (Math.abs(Date.now() / 1000 - timestamp) > TOLERANCE_SECONDS) return false;
+
   const expected = crypto
     .createHmac("sha256", SIGNING_SECRET)
+    .update(`${timestamp}.`)
     .update(rawBody)
     .digest("hex");
   const a = Buffer.from(expected);
-  const b = Buffer.from(signatureHeader);
+  const b = Buffer.from(received);
   return a.length === b.length && crypto.timingSafeEqual(a, b);
 }
 
 const app = express();
+const seenEventIds = new Set<string>(); // use a database or cache with an expiry in production
 
 app.post(
   "/cloud-slicer/webhooks",
   express.raw({ type: "application/json" }), // keep the raw body for signing
   (req, res) => {
     const rawBody = req.body as Buffer;
-    if (!signatureOk(rawBody, req.header("X-CloudSlicer-Signature-SHA256") ?? "")) {
+    if (!signatureOk(rawBody, req.header("X-CloudSlicer-Signature") ?? "")) {
       return res.sendStatus(401);
     }
 
     const event = JSON.parse(rawBody.toString("utf8"));
-    // Persist event.event_id, enqueue work, then return fast.
+    if (seenEventIds.has(event.event_id)) return res.sendStatus(200); // already handled
+    seenEventIds.add(event.event_id);
+    // Enqueue work, then return fast.
     res.sendStatus(200);
   },
 );
@@ -207,9 +277,19 @@ app.post(
 
 </CodeTabs>
 
+### Legacy signature
+
+`X-CloudSlicer-Signature-SHA256` is still sent on every delivery and has not
+changed: `HMAC_SHA256(key = signing_secret, message = raw_request_body).hexdigest()`,
+over the body alone with no timestamp. A receiver that only checks it keeps working,
+but it cannot tell a fresh delivery from a replayed one, so move to
+`X-CloudSlicer-Signature` when you can. Neither signature is stored with the
+delivery, so a **Resend** is signed again with a new timestamp.
+
 :::note
-There is no signature-scheme version header today. If the scheme changes, the new
-version will be announced before it ships.
+There is no signature-scheme version header. The `v1` in `X-CloudSlicer-Signature`
+labels the HMAC scheme. If the scheme changes, the new version will be announced
+before it ships.
 :::
 
 ## Delivery, retries, and failures
