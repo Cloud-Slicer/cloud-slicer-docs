@@ -65,6 +65,32 @@ Generating instant quotes for your 3D prints:
 
 Each quote request generates G-code for your .stl, .3mf, or .obja file based off of the `printer_config` you have provided.  Using G-code as the source of truth allows you to get the most accurate cost and material usage estimates possible.
 
+## Errors
+
+Errors are JSON with a `detail` field. Two cases are worth handling in a client:
+
+- **`5xx`** responses never contain internal error text. An unexpected server error
+  returns `500` with a generic message and an `error_id` to quote if you contact
+  support:
+
+  ```json
+  {
+    "detail": "Internal server error",
+    "error_id": "3f2b8c1d9a7e4f6b8c0d1e2f3a4b5c6d"
+  }
+  ```
+
+- **`413`** is returned, before the request is processed, when a body is over the
+  limit. A JSON body (orders, configs, webhooks, MCP calls) is limited to **5 MiB**:
+
+  ```json
+  {
+    "detail": "Request body too large (max 5 MB)"
+  }
+  ```
+
+  File uploads have a separate, larger limit.
+
 ## RESTful, Versioned API
 
 - All endpoints are versioned (e.g., `/v1/`)

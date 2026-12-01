@@ -72,6 +72,60 @@ rotated to minimize overhangs, which cuts the supports it needs and so lowers th
 quoted weight and time. Bambu Studio only; PrusaSlicer ignores it.
 :::
 
+## Choose a slicer
+
+An FDM quote is sliced by one of three slicers. Pick it with `slicer_model` in the request body; omit it and you get `prusa_slicer`.
+
+| `slicer_model` | Slicer | Version | Use it when |
+| --- | --- | --- | --- |
+| `prusa_slicer` (default) | PrusaSlicer | 2.9.6 | Your printer and filament profiles are PrusaSlicer-style, or you have no reason to change. It is also the only slicer for resin (SLA) quotes. |
+| `bambu_studio` | Bambu Studio | 02.05.00.65 | You print on Bambu Lab machines, or your profiles were imported from Bambu Studio. |
+| `orca_slicer` | OrcaSlicer | 2.5.2 | Your profiles were imported from OrcaSlicer. |
+
+The slicers estimate differently, so the same model and settings can return a different time and weight. OrcaSlicer is within about 10% of Bambu Studio on a part without supports, but about 30% to 60% higher with organic supports. So do not switch a shop from `bambu_studio` to `orca_slicer` and expect the same prices; pick the slicer that matches the one you slice with, and keep using it.
+
+`GET /v1/slicers` lists every slicer with its `slicer_model` value, display `label`, `technologies` (`fdm`, `sla`, or both), pinned `version`, and whether it is `enabled` on this server. It needs the `configs:read` permission.
+
+```json
+[
+  {
+    "slicer_model": "prusa_slicer",
+    "label": "PrusaSlicer",
+    "technologies": ["fdm", "sla"],
+    "version": "2.9.6",
+    "enabled": true
+  },
+  {
+    "slicer_model": "bambu_studio",
+    "label": "Bambu Studio",
+    "technologies": ["fdm"],
+    "version": "02.05.00.65",
+    "enabled": true
+  },
+  {
+    "slicer_model": "orca_slicer",
+    "label": "OrcaSlicer",
+    "technologies": ["fdm"],
+    "version": "2.5.2",
+    "enabled": true
+  }
+]
+```
+
+A slicer the server has switched off (`"enabled": false`) is refused before any quote is created, so nothing counts against your quote usage:
+
+```json
+{
+  "detail": "OrcaSlicer is not enabled on this server"
+}
+```
+
+This is a `422 Unprocessable Entity`. Check `enabled` before you offer a slicer to your users. The `list_slicers` tool in the Cloud Slicer MCP server returns the same list.
+
+### Import profiles from Bambu Studio or OrcaSlicer
+
+`POST /v1/convert/bambu-to-json` (multipart, field `file`, `convert` permission) turns a slicer profile export into JSON you can use to create printer, filament and print-setting configs. It accepts Bambu Studio's `.bbscfg`, `.bbsflmt` and `.zip`, OrcaSlicer's `.orca_printer`, `.orca_filament` and `.orca_bundle`, a single-preset `.json` from either slicer, or a sliced `.gcode` file. Only the categories present in the upload come back. When a preset inherits from a Bambu system preset that could not be found, the response adds a `warnings` list, and only the settings saved in the preset itself were imported.
+
 ## Out-of-stock materials
 
 A filament or resin marked **out of stock** on the [Materials page](https://www.cloudslicer3d.com/dashboard/materials) can't be quoted, so a customer is never priced for a print you can't run. Queuing a quote with one returns `409 Conflict` before any quote is created, and nothing counts against your quote usage:
