@@ -18,6 +18,8 @@ const posthogPlugin: ZudokuPlugin = {
 };
 
 const config: ZudokuConfig = {
+  // Canonical URLs and sitemap entries are built from this origin.
+  canonicalUrlOrigin: "https://docs.cloudslicer3d.com",
   site: {
     title: "Cloud Slicer Documentation",
     logo: {
@@ -338,6 +340,9 @@ const config: ZudokuConfig = {
   ],
   plugins: [posthogPlugin],
   redirects: [{ from: "/", to: "/introduction/overview" }],
+  sitemap: {
+    siteUrl: "https://docs.cloudslicer3d.com",
+  },
   apis: [
     {
       type: "file",
@@ -351,6 +356,10 @@ const config: ZudokuConfig = {
   docs: {
     files: "/pages/**/*.{md,mdx}",
     publishMarkdown: true,
+    llms: {
+      llmsTxt: true,
+      llmsTxtFull: true,
+    },
     defaultOptions: {
       copyPage: true,
       suggestEdit: {
@@ -385,7 +394,7 @@ const config: ZudokuConfig = {
     ),
   },
   metadata: {
-    title: "Cloud Slicer Docs",
+    title: "%s | Cloud Slicer Docs",
     description:
       "The official documentation for Cloud Slicer's API and services.  These docs cover everything from getting started to advanced usage of Cloud Slicer's powerful 3D printing software tools.",
     logo: "/logo-light.svg",
