@@ -102,7 +102,7 @@ A request with a token that lacks a required permission returns `403 Forbidden`,
 }
 ```
 
-This is different from a `401 Unauthorized`, which means the token itself is invalid, expired or deleted. Order and webhook endpoints can also return `403` when your plan doesn't include them; that response says the feature requires a paid plan.
+This is different from a `401 Unauthorized`, which means the token itself is invalid, expired or deleted. Order, webhook and resin (SLA) endpoints can also return `403` when your plan doesn't include them; that response says the feature requires a paid plan.
 
 ### Choosing permissions
 

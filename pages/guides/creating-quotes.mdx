@@ -72,6 +72,12 @@ rotated to minimize overhangs, which cuts the supports it needs and so lowers th
 quoted weight and time. Bambu Studio only; PrusaSlicer ignores it.
 :::
 
+### Resin (SLA) quotes
+
+Resin quotes queue the same way with `POST /v1/quote/sla/{file_id}`, using an `sla_printer_id` and a `resin_id` in place of the printer and filament. **Resin (SLA) printing is a paid-plan feature (Pro and Max).** On the Free plan you quote with filament (FDM) printers only, so SLA quotes, and creating or editing SLA printers, resins and SLA print settings, return `403 Forbidden` with a message that says to upgrade. Free accounts that existed before resin printing moved to the paid plans keep it.
+
+If you downgrade, your SLA printers and resins are kept, so you can still read and delete them, but you can't edit or quote with them until you upgrade again.
+
 ## Choose a slicer
 
 An FDM quote is sliced by one of three slicers. Pick it with `slicer_model` in the request body; omit it and you get `prusa_slicer`.
