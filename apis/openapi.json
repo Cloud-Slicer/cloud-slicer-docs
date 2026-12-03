@@ -115,7 +115,7 @@
             "description": "Invalid or missing authentication token"
           },
           "403": {
-            "description": "Saving sliced files needs a Pro or Max plan, or the token lacks settings:write, or your API token doesn't have the required permissions (`settings:write`)"
+            "description": "The plan doesn't include saving sliced files or keeping files that long, or the token lacks settings:write, or your API token doesn't have the required permissions (`settings:write`)"
           },
           "409": {
             "description": "The business name can't be removed while customer emails are on"
@@ -218,11 +218,11 @@
           "401": {
             "description": "Invalid or missing authentication token"
           },
+          "403": {
+            "description": "The plan doesn't include custom printers, or has no room for another, or your API token doesn't have the required permissions (`configs:write`)"
+          },
           "500": {
             "description": "Internal server error while creating configuration"
-          },
-          "403": {
-            "description": "Your API token doesn't have the required permissions (`configs:write`)"
           },
           "422": {
             "description": "Validation Error",
@@ -362,14 +362,14 @@
           "401": {
             "description": "Invalid or missing authentication token"
           },
+          "403": {
+            "description": "The plan doesn't include custom printers, or your API token doesn't have the required permissions (`configs:write`)"
+          },
           "404": {
             "description": "Printer configuration not found"
           },
           "500": {
             "description": "Internal server error while updating configuration"
-          },
-          "403": {
-            "description": "Your API token doesn't have the required permissions (`configs:write`)"
           },
           "422": {
             "description": "Validation Error",
@@ -791,11 +791,11 @@
           "401": {
             "description": "Invalid or missing authentication token"
           },
+          "403": {
+            "description": "The plan doesn't include custom filaments, or has no room for another, or your API token doesn't have the required permissions (`configs:write`)"
+          },
           "500": {
             "description": "Internal server error while creating configuration"
-          },
-          "403": {
-            "description": "Your API token doesn't have the required permissions (`configs:write`)"
           },
           "422": {
             "description": "Validation Error",
@@ -935,14 +935,14 @@
           "401": {
             "description": "Invalid or missing authentication token"
           },
+          "403": {
+            "description": "The plan doesn't include custom filaments, or your API token doesn't have the required permissions (`configs:write`)"
+          },
           "404": {
             "description": "Filament configuration not found"
           },
           "500": {
             "description": "Internal server error while updating configuration"
-          },
-          "403": {
-            "description": "Your API token doesn't have the required permissions (`configs:write`)"
           },
           "422": {
             "description": "Validation Error",
@@ -2148,6 +2148,9 @@
           "404": {
             "description": "Order not found"
           },
+          "409": {
+            "description": "The order has an open invoice"
+          },
           "500": {
             "description": "Internal server error while deleting order"
           },
@@ -2167,6 +2170,307 @@
         },
         "x-required-permissions": [
           "orders:delete"
+        ]
+      }
+    },
+    "/v1/order/{order_id}/payments": {
+      "get": {
+        "tags": [
+          "Payments"
+        ],
+        "summary": "Get Order Payment Details",
+        "description": "Get an order's payment status and every Stripe invoice sent for it.\n\nAlso says whether an invoice can be sent now (`can_invoice`), and why not\nwhen it can't. Works on any plan, so a shop that downgraded still sees the\ninvoices it sent.\n\n**Required permissions:** `orders:read`",
+        "operationId": "get_order_payments",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "order_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "Order ID (the default id, not a custom order id).",
+              "title": "Order Id"
+            },
+            "description": "Order ID (the default id, not a custom order id)."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The order's invoices and payment status",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderPaymentsResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing authentication token"
+          },
+          "404": {
+            "description": "Order not found"
+          },
+          "403": {
+            "description": "Your API token doesn't have the required permissions (`orders:read`)"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "x-required-permissions": [
+          "orders:read"
+        ]
+      }
+    },
+    "/v1/order/{order_id}/invoice": {
+      "post": {
+        "tags": [
+          "Payments"
+        ],
+        "summary": "Send Order Invoice",
+        "description": "Email the order's customer a Stripe invoice for the order's total.\n\nThe invoice comes from the shop's own connected Stripe account, which must\nbe connected and able to take card payments. The customer pays on Stripe's\nhosted invoice page. An order can have one open invoice at a time: to bill\na changed total, send with `replace_open` to void the open one first.\nRequires a Pro or Max plan.\n\n**Required permissions:** `orders:write`",
+        "operationId": "send_order_invoice",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "order_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "Order ID (the default id, not a custom order id).",
+              "title": "Order Id"
+            },
+            "description": "Order ID (the default id, not a custom order id)."
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/SendInvoiceRequest"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Body"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The invoice was sent",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderPayment"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing authentication token"
+          },
+          "404": {
+            "description": "Order not found"
+          },
+          "403": {
+            "description": "Requires a Pro or Max plan, or your API token doesn't have the required permissions (`orders:write`)"
+          },
+          "409": {
+            "description": "The order can't be invoiced in its current state (the detail says why)"
+          },
+          "429": {
+            "description": "The invoice was resent too recently"
+          },
+          "502": {
+            "description": "Stripe refused the request or couldn't be reached"
+          },
+          "503": {
+            "description": "Invoicing isn't available on this server"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "x-required-permissions": [
+          "orders:write"
+        ]
+      }
+    },
+    "/v1/order/{order_id}/invoice/resend": {
+      "post": {
+        "tags": [
+          "Payments"
+        ],
+        "summary": "Resend Order Invoice",
+        "description": "Email the customer the order's open invoice again. Requires a Pro or Max plan.\n\n**Required permissions:** `orders:write`",
+        "operationId": "resend_order_invoice",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "order_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "Order ID (the default id, not a custom order id).",
+              "title": "Order Id"
+            },
+            "description": "Order ID (the default id, not a custom order id)."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The invoice email was sent again",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderPayment"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing authentication token"
+          },
+          "404": {
+            "description": "Order not found"
+          },
+          "403": {
+            "description": "Requires a Pro or Max plan, or your API token doesn't have the required permissions (`orders:write`)"
+          },
+          "409": {
+            "description": "The order can't be invoiced in its current state (the detail says why)"
+          },
+          "429": {
+            "description": "The invoice was resent too recently"
+          },
+          "502": {
+            "description": "Stripe refused the request or couldn't be reached"
+          },
+          "503": {
+            "description": "Invoicing isn't available on this server"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "x-required-permissions": [
+          "orders:write"
+        ]
+      }
+    },
+    "/v1/order/{order_id}/invoice/void": {
+      "post": {
+        "tags": [
+          "Payments"
+        ],
+        "summary": "Void Order Invoice",
+        "description": "Void the order's open invoice, so the customer can no longer pay it.\n\nCan't be undone. Works on any plan, so a shop that downgraded can still\nwithdraw an invoice it sent.\n\n**Required permissions:** `orders:write`",
+        "operationId": "void_order_invoice",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "order_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "Order ID (the default id, not a custom order id).",
+              "title": "Order Id"
+            },
+            "description": "Order ID (the default id, not a custom order id)."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The invoice was voided",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderPayment"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing authentication token"
+          },
+          "404": {
+            "description": "Order not found"
+          },
+          "403": {
+            "description": "Requires a Pro or Max plan, or your API token doesn't have the required permissions (`orders:write`)"
+          },
+          "409": {
+            "description": "The order can't be invoiced in its current state (the detail says why)"
+          },
+          "429": {
+            "description": "The invoice was resent too recently"
+          },
+          "502": {
+            "description": "Stripe refused the request or couldn't be reached"
+          },
+          "503": {
+            "description": "Invoicing isn't available on this server"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "x-required-permissions": [
+          "orders:write"
         ]
       }
     },
@@ -3041,6 +3345,9 @@
           "401": {
             "description": "Invalid or missing authentication token"
           },
+          "403": {
+            "description": "The plan doesn't include resin (SLA) printing, or the SLA printer or resin is locked on it, or your API token doesn't have the required permissions (`quotes:write`)"
+          },
           "404": {
             "description": "File, SLA printer config, or resin config not found"
           },
@@ -3055,9 +3362,6 @@
           },
           "503": {
             "description": "Modal queue dispatch failed"
-          },
-          "403": {
-            "description": "Your API token doesn't have the required permissions (`quotes:write`)"
           },
           "422": {
             "description": "Validation Error",
@@ -4129,7 +4433,7 @@
             }
           },
           "403": {
-            "description": "Orders need a Pro or Max plan, or your API token doesn't have the required permissions (`configs:write`)"
+            "description": "Orders, or resin (SLA) quoting, need a plan that includes them, or your API token doesn't have the required permissions (`configs:write`)"
           },
           "404": {
             "description": "No widget with that id on this account"
@@ -4563,6 +4867,18 @@
             "title": "File Retention Days",
             "description": "Uploaded model files older than this many days are deleted automatically (files on open orders are kept). Null keeps them forever."
           },
+          "max_file_retention_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max File Retention Days",
+            "description": "The longest the plan keeps files, or null when it has no limit."
+          },
           "gcode_file_storage_enabled": {
             "type": "boolean",
             "title": "Gcode File Storage Enabled",
@@ -4688,7 +5004,7 @@
               }
             ],
             "title": "File Retention Days",
-            "description": "1 to 365 days, or null to keep uploaded files forever."
+            "description": "1 to 365 days, or null to keep uploaded files as long as the plan allows."
           },
           "gcode_file_storage_enabled": {
             "anyOf": [
@@ -5822,8 +6138,23 @@
           "in_stock": {
             "type": "boolean",
             "title": "In Stock",
-            "default": true,
-            "description": "False when the shop has marked this filament out of stock on the Materials page. Quoting with it returns 409."
+            "default": true
+          },
+          "locked": {
+            "type": "boolean",
+            "title": "Locked",
+            "default": false
+          },
+          "standard_preset": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Standard Preset"
           }
         },
         "type": "object",
@@ -5834,7 +6165,7 @@
           "timestamp"
         ],
         "title": "FilamentConfigResponse",
-        "description": "**Response schema:**\n\n    user_id (str): The unique identifier of the user associated with the filament.\n\n    filament_id (str): The unique identifier of the filament.\n\n    filament_name (str): The name of the filament (material type).\n\n    timestamp (str): ISO 8601 timestamp of when the filament configuration was created or last updated."
+        "description": "**Response schema:**\n\n    user_id (str): The unique identifier of the user associated with the filament.\n\n    filament_id (str): The unique identifier of the filament.\n\n    filament_name (str): The name of the filament (material type).\n\n    timestamp (str): ISO 8601 timestamp of when the filament configuration was created or last updated.\n\n    locked (bool): Whether the plan doesn't allow this filament; it can't be edited or quoted with until the account upgrades.\n\n    standard_preset (str | None): The standard preset this filament is; null for a custom filament."
       },
       "FilamentCooling": {
         "properties": {
@@ -8375,6 +8706,251 @@
         "title": "OrderLineItemPriority",
         "description": "The priority chosen for this line.\n\nThe surcharge is charged per unit when the order's priority_scope is\nper_item; under per_order the highest line surcharge is charged once."
       },
+      "OrderPayment": {
+        "properties": {
+          "payment_id": {
+            "type": "string",
+            "title": "Payment Id"
+          },
+          "kind": {
+            "type": "string",
+            "const": "invoice",
+            "title": "Kind",
+            "default": "invoice"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "open",
+              "paid",
+              "void",
+              "uncollectible",
+              "refunded",
+              "partially_refunded"
+            ],
+            "title": "Status",
+            "description": "open (sent, not paid yet), paid, void, uncollectible, refunded or partially_refunded."
+          },
+          "amount_minor": {
+            "type": "integer",
+            "title": "Amount Minor",
+            "description": "Invoice amount in the currency's smallest unit (cents for USD)."
+          },
+          "amount": {
+            "type": "number",
+            "title": "Amount",
+            "description": "Invoice amount in the currency's main unit."
+          },
+          "amount_refunded_minor": {
+            "type": "integer",
+            "title": "Amount Refunded Minor",
+            "default": 0
+          },
+          "amount_refunded": {
+            "type": "number",
+            "title": "Amount Refunded",
+            "default": 0.0
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "customer_email": {
+            "type": "string",
+            "title": "Customer Email",
+            "description": "Where Stripe emailed the invoice."
+          },
+          "due_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Due Date"
+          },
+          "overdue": {
+            "type": "boolean",
+            "title": "Overdue",
+            "description": "Open and past its due date.",
+            "default": false
+          },
+          "hosted_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hosted Url",
+            "description": "Stripe's hosted page where the customer pays the invoice."
+          },
+          "invoice_pdf": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Invoice Pdf"
+          },
+          "stripe_object_id": {
+            "type": "string",
+            "title": "Stripe Object Id",
+            "description": "The Stripe invoice id (in_...)."
+          },
+          "sent_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sent At"
+          },
+          "last_sent_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Sent At"
+          },
+          "paid_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Paid At"
+          },
+          "created_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created At"
+          },
+          "matches_order_total": {
+            "type": "boolean",
+            "title": "Matches Order Total",
+            "description": "The invoice amount still equals the order's current total. False on an open invoice means the order was edited after sending: void and resend it.",
+            "default": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "payment_id",
+          "status",
+          "amount_minor",
+          "amount",
+          "currency",
+          "customer_email",
+          "stripe_object_id"
+        ],
+        "title": "OrderPayment",
+        "description": "One Stripe invoice sent for an order."
+      },
+      "OrderPaymentsResponse": {
+        "properties": {
+          "order_id": {
+            "type": "string",
+            "title": "Order Id"
+          },
+          "payment_status": {
+            "type": "string",
+            "enum": [
+              "none",
+              "invoiced",
+              "paid",
+              "payment_failed",
+              "uncollectible",
+              "refunded",
+              "partially_refunded"
+            ],
+            "title": "Payment Status",
+            "description": "The order's payment state, from its latest invoice."
+          },
+          "order_total_minor": {
+            "type": "integer",
+            "title": "Order Total Minor",
+            "description": "The order's total in the currency's smallest unit."
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "can_invoice": {
+            "type": "boolean",
+            "title": "Can Invoice",
+            "description": "Whether send_order_invoice would be accepted right now."
+          },
+          "invoice_blocked_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Invoice Blocked Reason",
+            "description": "Why an invoice can't be sent now, when can_invoice is false."
+          },
+          "default_days_until_due": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Default Days Until Due",
+            "description": "The shop's default days until an invoice is due."
+          },
+          "payments": {
+            "items": {
+              "$ref": "#/components/schemas/OrderPayment"
+            },
+            "type": "array",
+            "title": "Payments",
+            "description": "Every invoice sent for the order, newest first."
+          }
+        },
+        "type": "object",
+        "required": [
+          "order_id",
+          "payment_status",
+          "order_total_minor",
+          "currency",
+          "can_invoice"
+        ],
+        "title": "OrderPaymentsResponse"
+      },
       "OrderResponse": {
         "properties": {
           "order_id": {
@@ -8527,6 +9103,17 @@
             "type": "number",
             "title": "Discount Amount"
           },
+          "discount_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Discount Code"
+          },
           "shipping_cost": {
             "type": "number",
             "title": "Shipping Cost"
@@ -8546,6 +9133,20 @@
             },
             "type": "array",
             "title": "Line Items"
+          },
+          "payment_status": {
+            "type": "string",
+            "enum": [
+              "none",
+              "invoiced",
+              "paid",
+              "payment_failed",
+              "uncollectible",
+              "refunded",
+              "partially_refunded"
+            ],
+            "title": "Payment Status",
+            "default": "none"
           }
         },
         "type": "object",
@@ -8813,6 +9414,51 @@
         "title": "PerimeterGenerator",
         "description": "Perimeter generator types."
       },
+      "PlanLimitsResponse": {
+        "properties": {
+          "printers": {
+            "type": "integer",
+            "title": "Printers"
+          },
+          "filaments": {
+            "type": "integer",
+            "title": "Filaments"
+          },
+          "print_settings": {
+            "type": "integer",
+            "title": "Print Settings"
+          },
+          "custom_configs": {
+            "type": "boolean",
+            "title": "Custom Configs"
+          },
+          "max_file_retention_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max File Retention Days"
+          },
+          "sla_printing": {
+            "type": "boolean",
+            "title": "Sla Printing",
+            "default": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "printers",
+          "filaments",
+          "print_settings",
+          "custom_configs"
+        ],
+        "title": "PlanLimitsResponse",
+        "description": "What the plan includes, beyond the usage limits in **data_usage**. -1 is unlimited.\n\n**Response schema:**\n\n    printers (int): Printers the plan allows, FDM and SLA together.\n\n    filaments (int): Filaments and resins the plan allows.\n\n    print_settings (int): Print settings the plan allows, FDM and SLA together.\n\n    custom_configs (bool): Whether printers and materials can be custom. When false, only standard presets can be used, picked in the dashboard.\n\n    max_file_retention_days (int | None): The longest uploaded files are kept; null when the plan sets no limit.\n\n    sla_printing (bool): Whether the plan includes resin (SLA) printing: SLA printers, resins, SLA print settings and SLA quotes."
+      },
       "PricingBreakdown": {
         "properties": {
           "total_price": {
@@ -9037,7 +9683,7 @@
             "anyOf": [
               {
                 "type": "string",
-                "pattern": "^#?(?:[0-9A-Fa-f]{3}|[0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$"
+                "maxLength": 64
               },
               {
                 "type": "null"
@@ -9279,6 +9925,22 @@
           "timestamp": {
             "type": "string",
             "title": "Timestamp"
+          },
+          "locked": {
+            "type": "boolean",
+            "title": "Locked",
+            "default": false
+          },
+          "standard_preset": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Standard Preset"
           }
         },
         "type": "object",
@@ -9289,7 +9951,7 @@
           "timestamp"
         ],
         "title": "PrinterConfigResponse",
-        "description": "**Response schema:**\n\n    user_id (str): The unique identifier of the user associated with the printer.\n\n    printer_id (str): The unique identifier of the printer.\n\n    printer_name (str): The name of the printer.\n\n    timestamp (str): ISO 8601 timestamp of when the printer configuration was created or last updated."
+        "description": "**Response schema:**\n\n    user_id (str): The unique identifier of the user associated with the printer.\n\n    printer_id (str): The unique identifier of the printer.\n\n    printer_name (str): The name of the printer.\n\n    timestamp (str): ISO 8601 timestamp of when the printer configuration was created or last updated.\n\n    locked (bool): Whether the plan doesn't allow this printer; it can't be edited or quoted with until the account upgrades.\n\n    standard_preset (str | None): The standard preset this printer is; null for a custom printer."
       },
       "PrinterGeneral": {
         "properties": {
@@ -9637,6 +10299,21 @@
             "type": "string",
             "title": "Plan"
           },
+          "plan_version": {
+            "type": "integer",
+            "title": "Plan Version",
+            "default": 1
+          },
+          "limits": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PlanLimitsResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "user_name": {
             "anyOf": [
               {
@@ -9665,7 +10342,7 @@
           "data_usage"
         ],
         "title": "PublicAccountInfoResponse",
-        "description": "**Response schema:**\n\n    user_id (str): The unique identifier of the user.\n\n    email (str): The email address of the user.\n\n    plan (str): The subscription plan of the user (`free`, `pro`, or `max`).\n\n    user_name (str): The username of the user.\n\n    created_at (str): ISO 8601 timestamp of when the account was created."
+        "description": "**Response schema:**\n\n    user_id (str): The unique identifier of the user.\n\n    email (str): The email address of the user.\n\n    plan (str): The subscription plan of the user (`free`, `pro`, or `max`).\n\n    plan_version (int): The version of the plans the account is on.\n\n    limits (PlanLimitsResponse): What the plan includes.\n\n    user_name (str): The username of the user.\n\n    created_at (str): ISO 8601 timestamp of when the account was created."
       },
       "QuoteConfig": {
         "properties": {
@@ -10712,6 +11389,11 @@
           "timestamp": {
             "type": "string",
             "title": "Timestamp"
+          },
+          "locked": {
+            "type": "boolean",
+            "title": "Locked",
+            "default": false
           }
         },
         "type": "object",
@@ -10904,8 +11586,12 @@
           "in_stock": {
             "type": "boolean",
             "title": "In Stock",
-            "default": true,
-            "description": "False when the shop has marked this resin out of stock on the Materials page. Quoting with it returns 409."
+            "default": true
+          },
+          "locked": {
+            "type": "boolean",
+            "title": "Locked",
+            "default": false
           }
         },
         "type": "object",
@@ -11078,6 +11764,33 @@
         "title": "SeamPosition",
         "description": "Seam position options."
       },
+      "SendInvoiceRequest": {
+        "properties": {
+          "days_until_due": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 90.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Days Until Due",
+            "description": "Days the customer has to pay. Defaults to the shop's setting (7 unless changed)."
+          },
+          "replace_open": {
+            "type": "boolean",
+            "title": "Replace Open",
+            "description": "Void the order's open invoice first, then send a new one for the current total. Needed after the order was edited, since an order can have only one open invoice.",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "SendInvoiceRequest"
+      },
       "ShippingAddress": {
         "properties": {
           "first_name": {
@@ -11176,8 +11889,23 @@
           "in_stock": {
             "type": "boolean",
             "title": "In Stock",
-            "default": true,
-            "description": "False when the shop has marked this filament out of stock on the Materials page. Quoting with it returns 409."
+            "default": true
+          },
+          "locked": {
+            "type": "boolean",
+            "title": "Locked",
+            "default": false
+          },
+          "standard_preset": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Standard Preset"
           },
           "data": {
             "additionalProperties": true,
@@ -11194,7 +11922,7 @@
           "data"
         ],
         "title": "SingleFilamentConfigResponse",
-        "description": "**Response schema:**\n\n    user_id (str): The unique identifier of the user associated with the filament.\n\n    filament_id (str): The unique identifier of the filament.\n\n    filament_name (str): The name of the filament (material type).\n\n    timestamp (str): ISO 8601 timestamp of when the filament configuration was created or last updated.\n\n    data (dict): The configuration data for the filament."
+        "description": "**Response schema:**\n\n    user_id (str): The unique identifier of the user associated with the filament.\n\n    filament_id (str): The unique identifier of the filament.\n\n    filament_name (str): The name of the filament (material type).\n\n    timestamp (str): ISO 8601 timestamp of when the filament configuration was created or last updated.\n\n    locked (bool): Whether the plan doesn't allow this filament; it can't be edited or quoted with until the account upgrades.\n\n    standard_preset (str | None): The standard preset this filament is; null for a custom filament.\n\n    data (dict): The configuration data for the filament."
       },
       "SinglePrintSettingResponse": {
         "properties": {
@@ -11249,6 +11977,22 @@
             "type": "string",
             "title": "Timestamp"
           },
+          "locked": {
+            "type": "boolean",
+            "title": "Locked",
+            "default": false
+          },
+          "standard_preset": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Standard Preset"
+          },
           "data": {
             "additionalProperties": true,
             "type": "object",
@@ -11264,7 +12008,7 @@
           "data"
         ],
         "title": "SinglePrinterConfigResponse",
-        "description": "**Response schema:**\n\n    user_id (str): The unique identifier of the user associated with the printer.\n\n    printer_id (str): The unique identifier of the printer.\n\n    printer_name (str): The name of the printer.\n\n    timestamp (str): ISO 8601 timestamp of when the printer configuration was created or last updated.\n\n    data (dict): The configuration data for the printer."
+        "description": "**Response schema:**\n\n    user_id (str): The unique identifier of the user associated with the printer.\n\n    printer_id (str): The unique identifier of the printer.\n\n    printer_name (str): The name of the printer.\n\n    timestamp (str): ISO 8601 timestamp of when the printer configuration was created or last updated.\n\n    locked (bool): Whether the plan doesn't allow this printer; it can't be edited or quoted with until the account upgrades.\n\n    standard_preset (str | None): The standard preset this printer is; null for a custom printer.\n\n    data (dict): The configuration data for the printer."
       },
       "SingleSLAPrintSettingResponse": {
         "properties": {
@@ -11318,6 +12062,11 @@
             "type": "string",
             "title": "Timestamp"
           },
+          "locked": {
+            "type": "boolean",
+            "title": "Locked",
+            "default": false
+          },
           "data": {
             "additionalProperties": true,
             "type": "object",
@@ -11355,8 +12104,12 @@
           "in_stock": {
             "type": "boolean",
             "title": "In Stock",
-            "default": true,
-            "description": "False when the shop has marked this resin out of stock on the Materials page. Quoting with it returns 409."
+            "default": true
+          },
+          "locked": {
+            "type": "boolean",
+            "title": "Locked",
+            "default": false
           },
           "data": {
             "additionalProperties": true,
@@ -12741,6 +13494,22 @@
             "type": "number",
             "title": "Number",
             "default": 0.0
+          },
+          "technology": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "fdm",
+                  "sla"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Technology",
+            "description": "Only offer the add-on on lines of this technology (fdm or sla). Null means both. Applies only while the widget offers both technologies; with one, every add-on applies."
           }
         },
         "type": "object",
@@ -12783,6 +13552,22 @@
             "type": "number",
             "exclusiveMinimum": 0.0,
             "title": "Number"
+          },
+          "technology": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "fdm",
+                  "sla"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Technology",
+            "description": "Only offer the add-on on prints of this technology (fdm or sla); omit for both. Only applies while the widget offers both."
           }
         },
         "additionalProperties": false,
