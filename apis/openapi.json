@@ -2474,6 +2474,84 @@
         ]
       }
     },
+    "/v1/order/{order_id}/payment-status": {
+      "post": {
+        "tags": [
+          "Payments"
+        ],
+        "summary": "Set Order Payment Status",
+        "description": "Set an order's payment status by hand, for payment taken outside Stripe.\n\n`unpaid`, `invoiced` (billed outside Stripe), `paid` or `refunded`. An order\npaid through Stripe can't be changed here: refund it in Stripe. While a\nStripe invoice is open, only `paid` (marks that invoice paid outside Stripe,\nso the customer can't pay it twice) and `unpaid` (voids it) are accepted.\n`get_order_payments` lists what's allowed now in `manual_statuses`. Sends no\nemail; fires the shop's order.updated webhooks.\n\n**Required permissions:** `orders:write`",
+        "operationId": "set_order_payment_status",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "order_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "Order ID (the default id, not a custom order id).",
+              "title": "Order Id"
+            },
+            "description": "Order ID (the default id, not a custom order id)."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetPaymentStatusRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The order's payments, with the status set",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderPaymentsResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing authentication token"
+          },
+          "404": {
+            "description": "Order not found"
+          },
+          "409": {
+            "description": "The status can't be set by hand now (the detail says why)"
+          },
+          "502": {
+            "description": "Stripe refused the request or couldn't be reached"
+          },
+          "403": {
+            "description": "Your API token doesn't have the required permissions (`orders:write`)"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "x-required-permissions": [
+          "orders:write"
+        ]
+      }
+    },
     "/v1/order-emails/settings": {
       "get": {
         "tags": [
@@ -2845,7 +2923,7 @@
           "File"
         ],
         "summary": "Upload File",
-        "description": "Upload a file to the database for the authenticated user.\n\nRequires a valid API token in the Authorization header (Bearer scheme).\nYou can generate a token from the Cloud Slicer website in your account settings.\nThe upload must be a .stl, .obj, .3mf, .amf, or .step/.stp file.\nReturns details about the uploaded file, including its ID and storage path.\n\n**Required permissions:** `files:write`",
+        "description": "Upload a file to the database for the authenticated user.\n\nRequires a valid API token in the Authorization header (Bearer scheme).\nYou can generate a token from the Cloud Slicer website in your account settings.\nThe upload must be a .stl, .obj, .3mf, or .step/.stp file.\nReturns details about the uploaded file, including its ID and storage path.\n\n**Required permissions:** `files:write`",
         "operationId": "upload_file_v1_file_post",
         "security": [
           {
@@ -6759,7 +6837,7 @@
               }
             ],
             "title": "File Name",
-            "description": "Name to store the file under, including its extension (.stl, .obj, .3mf, .amf, .step/.stp). Only needed when the URL doesn't reveal it."
+            "description": "Name to store the file under, including its extension (.stl, .obj, .3mf, .step/.stp). Only needed when the URL doesn't reveal it."
           }
         },
         "type": "object",
@@ -7869,6 +7947,8 @@
           },
           "threshold": {
             "type": "number",
+            "maximum": 1000000.0,
+            "minimum": 0.0,
             "title": "Threshold"
           },
           "discount_type": {
@@ -7881,6 +7961,8 @@
           },
           "number": {
             "type": "number",
+            "maximum": 1000000.0,
+            "minimum": 0.0,
             "title": "Number"
           }
         },
@@ -8370,6 +8452,8 @@
           },
           "number": {
             "type": "number",
+            "maximum": 1000000.0,
+            "minimum": 0.0,
             "title": "Number",
             "default": 0.0
           },
@@ -8604,12 +8688,14 @@
         "properties": {
           "base_price": {
             "type": "number",
+            "maximum": 1000000.0,
             "minimum": 0.0,
             "title": "Base Price",
             "default": 0.0
           },
           "unit_price": {
             "type": "number",
+            "maximum": 1000000.0,
             "minimum": 0.0,
             "title": "Unit Price",
             "default": 0.0
@@ -8694,6 +8780,7 @@
           },
           "surcharge": {
             "type": "number",
+            "maximum": 1000000.0,
             "minimum": 0.0,
             "title": "Surcharge",
             "default": 0.0
@@ -8714,8 +8801,12 @@
           },
           "kind": {
             "type": "string",
-            "const": "invoice",
+            "enum": [
+              "invoice",
+              "manual"
+            ],
             "title": "Kind",
+            "description": "invoice: a Stripe invoice. manual: a payment status the shop set by hand.",
             "default": "invoice"
           },
           "status": {
@@ -8726,10 +8817,12 @@
               "void",
               "uncollectible",
               "refunded",
-              "partially_refunded"
+              "partially_refunded",
+              "unpaid",
+              "invoiced"
             ],
             "title": "Status",
-            "description": "open (sent, not paid yet), paid, void, uncollectible, refunded or partially_refunded."
+            "description": "For an invoice: open (sent, not paid yet), paid, void, uncollectible, refunded or partially_refunded. For a manual record: unpaid, invoiced, paid or refunded."
           },
           "amount_minor": {
             "type": "integer",
@@ -8756,9 +8849,16 @@
             "title": "Currency"
           },
           "customer_email": {
-            "type": "string",
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Customer Email",
-            "description": "Where Stripe emailed the invoice."
+            "description": "Where Stripe emailed the invoice. None on a manual record."
           },
           "due_date": {
             "anyOf": [
@@ -8802,9 +8902,28 @@
             "title": "Invoice Pdf"
           },
           "stripe_object_id": {
-            "type": "string",
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Stripe Object Id",
-            "description": "The Stripe invoice id (in_...)."
+            "description": "The Stripe invoice id (in_...). None on a manual record."
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note",
+            "description": "The shop's note on a manual record."
           },
           "sent_at": {
             "anyOf": [
@@ -8867,12 +8986,10 @@
           "status",
           "amount_minor",
           "amount",
-          "currency",
-          "customer_email",
-          "stripe_object_id"
+          "currency"
         ],
         "title": "OrderPayment",
-        "description": "One Stripe invoice sent for an order."
+        "description": "One Stripe invoice sent for an order, or a payment status the shop set by hand."
       },
       "OrderPaymentsResponse": {
         "properties": {
@@ -8932,13 +9049,39 @@
             "title": "Default Days Until Due",
             "description": "The shop's default days until an invoice is due."
           },
+          "manual_statuses": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "unpaid",
+                "invoiced",
+                "paid",
+                "refunded"
+              ]
+            },
+            "type": "array",
+            "title": "Manual Statuses",
+            "description": "What set_order_payment_status accepts right now. Empty when the order was paid through Stripe (refund it in Stripe instead); only paid and unpaid while a Stripe invoice is open."
+          },
+          "manual_blocked_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Manual Blocked Reason",
+            "description": "Why the payment status can't be set by hand, when it can't."
+          },
           "payments": {
             "items": {
               "$ref": "#/components/schemas/OrderPayment"
             },
             "type": "array",
             "title": "Payments",
-            "description": "Every invoice sent for the order, newest first."
+            "description": "Every invoice sent and every status set by hand for the order, newest first."
           }
         },
         "type": "object",
@@ -9572,30 +9715,40 @@
           },
           "cost_per_hour": {
             "type": "number",
+            "maximum": 1000000.0,
+            "minimum": 0.0,
             "title": "Cost Per Hour",
             "description": "Cost per hour of printing",
             "default": 2.5
           },
           "cost_per_gram": {
             "type": "number",
+            "maximum": 1000000.0,
+            "minimum": 0.0,
             "title": "Cost Per Gram",
             "description": "Cost per gram of filament used",
             "default": 0.02
           },
           "base_price": {
             "type": "number",
+            "maximum": 1000000.0,
+            "minimum": 0.0,
             "title": "Base Price",
             "description": "Base price for the print job",
             "default": 5.0
           },
           "printer_watts": {
             "type": "number",
+            "maximum": 1000000.0,
+            "minimum": 0.0,
             "title": "Printer Watts",
             "description": "Printer power consumption in watts",
             "default": 100.0
           },
           "cost_per_kwh": {
             "type": "number",
+            "maximum": 1000000.0,
+            "minimum": 0.0,
             "title": "Cost Per Kwh",
             "description": "Electricity cost in $/kWh",
             "default": 0.12
@@ -11154,30 +11307,40 @@
           },
           "cost_per_hour": {
             "type": "number",
+            "maximum": 1000000.0,
+            "minimum": 0.0,
             "title": "Cost Per Hour",
             "description": "Cost per hour of printing",
             "default": 2.5
           },
           "cost_per_ml": {
             "type": "number",
+            "maximum": 1000000.0,
+            "minimum": 0.0,
             "title": "Cost Per Ml",
             "description": "Cost per mL of resin used",
             "default": 0.05
           },
           "base_price": {
             "type": "number",
+            "maximum": 1000000.0,
+            "minimum": 0.0,
             "title": "Base Price",
             "description": "Base price for the print job",
             "default": 5.0
           },
           "printer_watts": {
             "type": "number",
+            "maximum": 1000000.0,
+            "minimum": 0.0,
             "title": "Printer Watts",
             "description": "Printer power consumption in watts",
             "default": 100.0
           },
           "cost_per_kwh": {
             "type": "number",
+            "maximum": 1000000.0,
+            "minimum": 0.0,
             "title": "Cost Per Kwh",
             "description": "Electricity cost in $/kWh",
             "default": 0.12
@@ -11790,6 +11953,40 @@
         "additionalProperties": false,
         "type": "object",
         "title": "SendInvoiceRequest"
+      },
+      "SetPaymentStatusRequest": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "unpaid",
+              "invoiced",
+              "paid",
+              "refunded"
+            ],
+            "title": "Status",
+            "description": "unpaid, invoiced (billed outside Stripe), paid or refunded. With a Stripe invoice open, paid marks that invoice paid outside Stripe and unpaid voids it."
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note",
+            "description": "An optional note for the record, e.g. \"Cash at pickup\"."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "title": "SetPaymentStatusRequest"
       },
       "ShippingAddress": {
         "properties": {
@@ -14697,7 +14894,7 @@
           "button_color": {
             "type": "string",
             "title": "Button Color",
-            "default": "#7C3AED"
+            "default": "#18181B"
           },
           "card_radius": {
             "type": "integer",
@@ -15486,7 +15683,7 @@
     },
     {
       "name": "File",
-      "description": "Operations for uploading and managing .stl, .obj, .3mf, .amf, and .step files. Requires Cloud Slicer Token"
+      "description": "Operations for uploading and managing .stl, .obj, .3mf, and .step files. Requires Cloud Slicer Token"
     },
     {
       "name": "FDM Quote",
