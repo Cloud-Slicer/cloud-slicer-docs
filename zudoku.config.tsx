@@ -27,14 +27,6 @@ const config: ZudokuConfig = {
       alt: "Cloud Slicer Docs",
       width: "250px",
     },
-    banner: {
-      message: (
-        <div className="flex justify-center items-center gap-2">
-          Welcome to the Cloud Slicer's BETA Documentation! 🧪
-        </div>
-      ),
-      dismissible: true,
-    },
   },
   theme: {
     // Matches cloudslicer3d.com: monochrome neutrals with one electric-blue
