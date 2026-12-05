@@ -6,7 +6,7 @@ description: Why three.js fails to preview slicer 3MF and STEP/STP files in the 
 If you build your own 3D preview on top of [three.js](https://threejs.org), you'll quickly find that `.stl` and `.obj` "just work" — but `.3mf` files exported from a slicer fail to render, and `.step` / `.stp` files aren't supported at all. This guide explains *why*, starting from three.js fundamentals, then walks through adding browser-side support for all three in TypeScript.
 
 :::note
-This is a client-side rendering concern, not a Cloud Slicer API concern. The Cloud Slicer API already accepts and quotes `.stl`, `.obj`, `.3mf`, `.amf`, `.step`, and `.stp` — see [Managing Files](/guides/managing-files). This page is about drawing a preview in *your own* front-end.
+This is a client-side rendering concern, not a Cloud Slicer API concern. The Cloud Slicer API already accepts and quotes `.stl`, `.obj`, `.3mf`, `.step`, and `.stp` — see [Managing Files](/guides/managing-files). This page is about drawing a preview in *your own* front-end.
 :::
 
 ## three.js in 60 seconds
@@ -30,7 +30,6 @@ three.js ships extra loaders in `three/examples/jsm/loaders` (re-exported by the
 | ------ | ------ | ------ |
 | `.stl` | `STLLoader` | ✅ Works |
 | `.obj` | `OBJLoader` | ✅ Works |
-| `.amf` | `AMFLoader` | ✅ Works |
 | `.3mf` | `ThreeMFLoader` | ⚠️ Works for *simple* files, **breaks on slicer files** |
 | `.step` / `.stp` | — | ❌ No loader exists |
 
@@ -140,7 +139,7 @@ Don't "normalize" STEP units with a bounding-box size heuristic. `occt` already 
 Branch on the file extension. The native formats use the stock loaders; the two hard cases use the helpers above.
 
 ```ts
-import { STLLoader, OBJLoader, AMFLoader } from "three-stdlib";
+import { STLLoader, OBJLoader } from "three-stdlib";
 import { load3mfGeometry } from "./load3mfGeometry";
 import { loadStepGeometry } from "./loadStepGeometry";
 
@@ -150,14 +149,13 @@ async function loadGeometry(file: File): Promise<THREE.BufferGeometry> {
 
   if (ext === "stl") return new STLLoader().parse(buffer);
   if (ext === "obj") return mergeMeshes(new OBJLoader().parse(new TextDecoder().decode(buffer)));
-  if (ext === "amf") return mergeMeshes(new AMFLoader().parse(buffer));
   if (ext === "3mf") return load3mfGeometry(buffer);
   if (ext === "step" || ext === "stp") return loadStepGeometry(new Uint8Array(buffer));
   throw new Error("Unsupported file type");
 }
 ```
 
-`OBJLoader` and `AMFLoader` return an `Object3D`/`Group`, so flatten them (`mergeMeshes`) by traversing for `isMesh` children, cloning each `geometry`, applying `mesh.matrixWorld`, and merging with `mergeBufferGeometries`.
+`OBJLoader` returns an `Object3D`/`Group`, so flatten it (`mergeMeshes`) by traversing for `isMesh` children, cloning each `geometry`, applying `mesh.matrixWorld`, and merging with `mergeBufferGeometries`.
 
 :::note
 If you use a server-side-rendered framework (Next.js, Remix, etc.), make sure the 3MF loader runs **client-side only** — it relies on the browser's `DOMParser`. Use a client component or a dynamic import with SSR disabled.

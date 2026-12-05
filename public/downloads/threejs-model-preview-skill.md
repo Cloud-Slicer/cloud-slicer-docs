@@ -20,7 +20,6 @@ some are not:
 | `.stl` | `STLLoader`            | ✅ yes |
 | `.obj` | `OBJLoader`            | ✅ yes |
 | `.3mf` | `ThreeMFLoader`        | ⚠️ only for simple files — **breaks on slicer project files** |
-| `.amf` | `AMFLoader`            | ✅ yes |
 | `.step` / `.stp` | none         | ❌ B-rep CAD, needs a geometry kernel |
 
 Two real gaps to close:
@@ -324,12 +323,12 @@ declare module "occt-import-js" {
 
 ### 5. Wire into the viewer's format dispatch
 
-Branch on the file extension. STL/OBJ/AMF use the stock loaders; 3MF and
+Branch on the file extension. STL and OBJ use the stock loaders; 3MF and
 STEP/STP use the helpers above. `fileBuffer` is the uploaded file as an
 `ArrayBuffer` (e.g. from `await file.arrayBuffer()`).
 
 ```ts
-import { STLLoader, OBJLoader, AMFLoader } from "three-stdlib";
+import { STLLoader, OBJLoader } from "three-stdlib";
 import { load3mfGeometry } from "./load3mfGeometry";
 import { loadStepGeometry } from "./loadStepGeometry";
 
@@ -342,14 +341,13 @@ async function loadGeometry(file: File): Promise<THREE.BufferGeometry> {
     const obj = new OBJLoader().parse(new TextDecoder().decode(buffer));
     return mergeMeshes(obj); // traverse children, merge mesh geometries
   }
-  if (ext === "amf") return mergeMeshes(new AMFLoader().parse(buffer));
   if (ext === "3mf") return load3mfGeometry(buffer);
   if (ext === "step" || ext === "stp") return loadStepGeometry(new Uint8Array(buffer));
   throw new Error("Unsupported file type");
 }
 ```
 
-`OBJLoader`/`AMFLoader` return an `Object3D`/`Group`; flatten it by traversing
+`OBJLoader` returns an `Object3D`/`Group`; flatten it by traversing
 for `isMesh` children, cloning each `geometry`, applying `mesh.matrixWorld`, and
 merging with `mergeBufferGeometries`.
 
@@ -371,7 +369,7 @@ merging with `mergeBufferGeometries`.
 ## Verify
 
 1. Open one file of each type: `.stl`, `.obj`, `.3mf` (use a **Bambu/Orca/Prusa
-   exported** project file, not just a hand-authored one), `.amf`, `.step`,
+   exported** project file, not just a hand-authored one), `.step`,
    `.stp`. Each should render.
 2. Confirm reported dimensions are sane (e.g. a known part's mm size).
 3. In DevTools → Network, confirm `occt-import-js.wasm` is fetched only when a
