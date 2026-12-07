@@ -1821,7 +1821,7 @@
           "Orders"
         ],
         "summary": "Create Order",
-        "description": "Create an order for the authenticated user's widget and persist calculated totals.\n\n**Required permissions:** `orders:write`",
+        "description": "Create an order for the authenticated user's widget and persist calculated totals.\n\nThe deadline must be a date the widget's scheduling allows, the same dates\nthe hosted widget's calendar offers (see get_widget's `scheduling`).\n\n**Required permissions:** `orders:write`",
         "operationId": "create_order",
         "security": [
           {
@@ -1850,7 +1850,7 @@
             }
           },
           "400": {
-            "description": "Invalid order payload"
+            "description": "Invalid order payload, or a deadline the widget's scheduling doesn't allow (before its lead time, on an unavailable weekday or in time off)"
           },
           "401": {
             "description": "Invalid or missing authentication token"
