@@ -112,12 +112,97 @@ Optional fields on the request:
 
 Errors you can get back:
 
+- **`400`** when the `deadline` is a date the widget's scheduling doesn't allow. The
+  message says why, for example `Order deadline is unavailable on Sunday.` See
+  [Deadlines](#deadlines).
 - **`403`** `Ordering is disabled` when the widget is disabled or has ordering off.
 - **`404`** when the widget does not exist on your account.
 - **`422`** when a line item's quote was sliced with different settings than the
   preset it names in `print_settings.print_settings_id` (infill density, perimeters,
   top/bottom layers, or supports), so you never sell a part priced at one setting and
   printed at another. Quote with the same preset you order with.
+
+### Deadlines
+
+The deadline has to be a date the widget's **scheduling** allows. A shop sets this under
+**Widget → Scheduling** in the dashboard. It is the same set of dates the hosted widget's
+calendar offers:
+
+- **`minimum_lead_days`**: the earliest deadline, in days from today. `0` allows today.
+- **`days_available`**: the weekdays a deadline can fall on, `sunday` to `saturday`.
+- **`time_off_ranges`**: date ranges (`start_date` to `end_date`, both included) a
+  deadline can't fall on.
+
+`POST /v1/order` answers `400` for any other date. "Today" is the date in UTC−12, so a
+customer is never refused a date that is still valid where they are. Changing the
+deadline of an existing order with `PATCH /v1/order/{order_id}` isn't checked, so the
+shop can still move an order to any date.
+
+If you build your own checkout, read the scheduling from
+`GET /v1/widget/{widget_id}` (needs the `configs:read` permission) and disable the other
+dates in your date picker, so customers can't pick a day the order will be refused for:
+
+<CodeTabs>
+
+```python
+from datetime import date, timedelta
+
+import requests
+
+API_TOKEN = "YOUR_API_TOKEN"
+BASE_URL = "https://api.cloudslicer3d.com/v1"
+
+widget = requests.get(
+    f"{BASE_URL}/widget/YOUR_WIDGET_ID",
+    headers={"Authorization": f"Bearer {API_TOKEN}"},
+).json()
+scheduling = widget["scheduling"]
+
+WEEKDAYS = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]
+
+
+def deadline_allowed(day: date, today: date) -> bool:
+    if day < today + timedelta(days=scheduling["minimum_lead_days"]):
+        return False
+    if WEEKDAYS[day.weekday()] not in scheduling["days_available"]:
+        return False
+    return not any(
+        r["start_date"] <= day.isoformat() <= r["end_date"]
+        for r in scheduling["time_off_ranges"]
+    )
+```
+
+```typescript
+const API_TOKEN = "YOUR_API_TOKEN";
+const BASE_URL = "https://api.cloudslicer3d.com/v1";
+
+const widget = await fetch(`${BASE_URL}/widget/YOUR_WIDGET_ID`, {
+  headers: { Authorization: `Bearer ${API_TOKEN}` },
+}).then((r) => r.json());
+const { scheduling } = widget;
+
+const WEEKDAYS = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
+
+/** `day` and `today` are local dates at midnight. */
+function deadlineAllowed(day: Date, today: Date): boolean {
+  const earliest = new Date(today);
+  earliest.setDate(earliest.getDate() + scheduling.minimum_lead_days);
+  if (day < earliest) return false;
+  if (!scheduling.days_available.includes(WEEKDAYS[day.getDay()])) return false;
+  const iso = `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, "0")}-${String(day.getDate()).padStart(2, "0")}`;
+  return !scheduling.time_off_ranges.some(
+    (r: { start_date: string; end_date: string }) => r.start_date <= iso && iso <= r.end_date,
+  );
+}
+```
+
+</CodeTabs>
+
+:::caution
+Your API token can read and change everything on your account, so call
+`GET /v1/widget/{widget_id}` from your server, never from the customer's browser.
+Pass the browser only the `scheduling` object.
+:::
 
 ## The order object
 
