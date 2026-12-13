@@ -10057,6 +10057,11 @@
             "description": "Bambu/Orca: minimize overhangs. PrusaSlicer: if layer 1 is empty, lay flat on its most stable face. Not multicolor.",
             "default": true
           },
+          "model_units": {
+            "$ref": "#/components/schemas/ModelUnits",
+            "description": "Unit of an STL/OBJ file's numbers. auto: detected.",
+            "default": "auto"
+          },
           "layers_and_perimeters": {
             "anyOf": [
               {
@@ -10156,6 +10161,17 @@
                 "type": "null"
               }
             ]
+          },
+          "multicolor": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MulticolorOptions"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Keep a Bambu Studio/OrcaSlicer project 3MF's colors (those slicers only); pricing.filament_usage lists each. Null: one color."
           }
         },
         "type": "object",
@@ -10745,22 +10761,6 @@
           "print_settings": {
             "$ref": "#/components/schemas/PrintSettings",
             "description": "Printer settings for this print job"
-          },
-          "multicolor": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/MulticolorOptions"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Keep a Bambu Studio/OrcaSlicer project 3MF's colors (those slicers only); pricing.filament_usage lists each. Null: one color."
-          },
-          "model_units": {
-            "$ref": "#/components/schemas/ModelUnits",
-            "description": "Unit of an STL/OBJ file's numbers. auto: detected.",
-            "default": "auto"
           }
         },
         "type": "object",
