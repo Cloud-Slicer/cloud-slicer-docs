@@ -12,7 +12,7 @@
           "Account"
         ],
         "summary": "Get User Info",
-        "description": "Get information for the authenticated user.\n\nRequires a valid API token in the Authorization header (Bearer scheme).\nYou can gernerate a token from the Cloud Slicer website in your account settings.\nReturns account information for the authenticated user.\n\n**Required permissions:** `account:read`",
+        "description": "Get information for the authenticated user.\n\nRequires a valid API token in the Authorization header (Bearer scheme).\nYou can generate a token from the Cloud Slicer website in your account settings.\nReturns account information for the authenticated user.\n\n**Required permissions:** `account:read`",
         "operationId": "get_account",
         "responses": {
           "200": {
@@ -2770,7 +2770,7 @@
           "Part Info"
         ],
         "summary": "Check Model Printability",
-        "description": "Check if a model fits on the print bed given the dimensions.\n\nRequires a valid API token in the Authorization header (Bearer scheme).\nYou can gernerate a token from the Cloud Slicer website in your account settings.\nAccepts the file ID and printer bed dimensions (mm) as query parameters.\nReturns printability status and model/printer dimensions.\n\n**Required permissions:** `files:read`",
+        "description": "Check if a model fits on the print bed given the dimensions.\n\nRequires a valid API token in the Authorization header (Bearer scheme).\nYou can generate a token from the Cloud Slicer website in your account settings.\nAccepts the file ID and printer bed dimensions (mm) as query parameters.\nReturns printability status and model/printer dimensions.\n\nSTL and OBJ files carry no unit. ``model_units`` (default ``auto``) reads\nthem as an FDM quote does: ``auto`` uses a unit the file states, else\nrescales a model too small to be millimeters (inches or meters), and\nexplains it in ``preflight_note``; any other value is used as given.\n``model_dimensions`` are after that scaling.\n\n**Required permissions:** `files:read`",
         "operationId": "check_printability",
         "security": [
           {
@@ -2788,6 +2788,17 @@
               "title": "File Id"
             },
             "description": "ID for the 3D model file (this can be found in the upload response)"
+          },
+          {
+            "name": "model_units",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/ModelUnits",
+              "description": "Unit of an STL/OBJ file's numbers, as for a quote.",
+              "default": "auto"
+            },
+            "description": "Unit of an STL/OBJ file's numbers, as for a quote."
           }
         ],
         "requestBody": {
@@ -2824,21 +2835,14 @@
           "404": {
             "description": "File not found"
           },
+          "422": {
+            "description": "The model's units could not be read as a printable size"
+          },
           "500": {
             "description": "Internal server error during printability analysis"
           },
           "403": {
             "description": "Your API token doesn't have the required permissions (`files:read`)"
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
           }
         },
         "x-required-permissions": [
@@ -5395,6 +5399,27 @@
         "title": "Clearance",
         "description": "Extruder clearance settings for print-by-object mode."
       },
+      "ColorSlot": {
+        "properties": {
+          "slot": {
+            "type": "integer",
+            "title": "Slot",
+            "description": "The slot in the file (1-based); key for multicolor.slots."
+          },
+          "color": {
+            "type": "string",
+            "title": "Color",
+            "description": "The file's color for the slot, #RRGGBB."
+          }
+        },
+        "type": "object",
+        "required": [
+          "slot",
+          "color"
+        ],
+        "title": "ColorSlot",
+        "description": "One filament slot a multicolor 3MF prints with."
+      },
       "ConfigurationInfo": {
         "properties": {
           "printer_id": {
@@ -6730,6 +6755,91 @@
         "title": "FilamentRetraction",
         "description": "Filament retraction settings."
       },
+      "FilamentSlotUsage": {
+        "properties": {
+          "slot": {
+            "type": "integer",
+            "title": "Slot"
+          },
+          "color": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Color"
+          },
+          "file_color": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "File Color"
+          },
+          "filament_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Filament Id"
+          },
+          "filament_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Filament Name"
+          },
+          "weight_g": {
+            "type": "number",
+            "title": "Weight G"
+          },
+          "cost_per_gram": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost Per Gram"
+          },
+          "cost": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost"
+          }
+        },
+        "type": "object",
+        "required": [
+          "slot",
+          "weight_g"
+        ],
+        "title": "FilamentSlotUsage",
+        "description": "**One color of a multicolor quote:**\n\n    slot (int): The filament slot in the 3MF project (1-based).\n\n    color (str): The color it printed in, as #RRGGBB (multicolor.slots, else the file's).\n\n    file_color (str): The slot's color in the file.\n\n    filament_id (str): The filament it printed with.\n\n    filament_name (str): That filament's name.\n\n    weight_g (float): Grams of filament in this color, purge included.\n\n    cost_per_gram (float): The rate its grams were billed at.\n\n    cost (float): Its share of filament_cost; the slots add up to it."
+      },
       "FilamentTemperature": {
         "properties": {
           "nozzle_temp": {
@@ -7070,6 +7180,21 @@
               }
             ],
             "title": "Mesh Analyzed At"
+          },
+          "color_slots": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/ColorSlot"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Color Slots",
+            "description": "3MF only: the filament slots a multicolor quote would print, with the file's colors. Empty: it quotes in one color. Null: not read."
           }
         },
         "type": "object",
@@ -7737,6 +7862,47 @@
         "type": "object",
         "title": "MinFeedrates",
         "description": "Minimum feedrate settings."
+      },
+      "ModelUnits": {
+        "type": "string",
+        "enum": [
+          "auto",
+          "mm",
+          "cm",
+          "m",
+          "in"
+        ],
+        "title": "ModelUnits",
+        "description": "STL/OBJ unit. auto: detected."
+      },
+      "MulticolorOptions": {
+        "properties": {
+          "max_colors": {
+            "type": "integer",
+            "maximum": 16.0,
+            "minimum": 1.0,
+            "title": "Max Colors",
+            "description": "Most colors per job (4 per AMS); more: 422.",
+            "default": 4
+          },
+          "slots": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "$ref": "#/components/schemas/SlotOverride"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Slots",
+            "description": "By file slot (upload color_slots): color, filament_id, cost_per_gram. Default: the quote's. Slot filaments must be able to print together, else 422."
+          }
+        },
+        "type": "object",
+        "title": "MulticolorOptions"
       },
       "OrderCreateRequest": {
         "properties": {
@@ -9694,6 +9860,31 @@
               }
             ],
             "title": "Cost Per Ml"
+          },
+          "filament_usage": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/FilamentSlotUsage"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Filament Usage"
+          },
+          "color_fee": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Color Fee"
           }
         },
         "type": "object",
@@ -9703,7 +9894,7 @@
           "filament_weight"
         ],
         "title": "PricingBreakdown",
-        "description": "**Detailed pricing information:**\n\n    total_price (float): The total price for the print job.\n\n    filament_cost (float): The cost of filament used.\n\n    cost_per_gram (float): Cost per gram used to compute filament cost.\n\n    filament_weight (float): The weight of filament used in grams.\n\n    cost_per_hour (float): Cost per machine-hour used to compute time-based pricing.\n\n    base_price (float): Flat base price applied to the quote.\n\n    printer_watts (float): Printer power draw in watts used for electricity cost.\n\n    cost_per_kwh (float): Electricity price per kilowatt-hour.\n\n    electricity_cost (float): The cost of electricity for the print job.\n\n    currency (str): The currency used for pricing (default: USD)."
+        "description": "**Detailed pricing information:**\n\n    total_price (float): The total price for the print job.\n\n    filament_cost (float): The cost of filament used.\n\n    cost_per_gram (float): Cost per gram used to compute filament cost.\n\n    filament_weight (float): The weight of filament used in grams.\n\n    cost_per_hour (float): Cost per machine-hour used to compute time-based pricing.\n\n    base_price (float): Flat base price applied to the quote.\n\n    printer_watts (float): Printer power draw in watts used for electricity cost.\n\n    cost_per_kwh (float): Electricity price per kilowatt-hour.\n\n    electricity_cost (float): The cost of electricity for the print job.\n\n    currency (str): The currency used for pricing (default: USD).\n\n    filament_usage (list[FilamentSlotUsage]): Multicolor quotes only: each color\n        the print uses, with its grams (purge and prime tower included).\n        filament_weight is their total. None for single-color quotes.\n\n    color_fee (float): Multicolor quotes only: extra_color_cost for each color\n        after the first, included in total_price. None for single-color quotes."
       },
       "PricingConfig": {
         "properties": {
@@ -9774,6 +9965,14 @@
               }
             ],
             "description": "Graduated pricing for machine time: scales cost_per_hour by print time in hours. Null charges the flat cost_per_hour."
+          },
+          "extra_color_cost": {
+            "type": "number",
+            "maximum": 1000000.0,
+            "minimum": 0.0,
+            "title": "Extra Color Cost",
+            "description": "Multicolor quotes: flat charge per color after the first.",
+            "default": 0.0
           }
         },
         "type": "object",
@@ -9855,7 +10054,7 @@
               }
             ],
             "title": "Auto Orient",
-            "description": "Auto-orient the model to minimize overhangs before slicing. Bambu Studio and OrcaSlicer only; ignored by PrusaSlicer.",
+            "description": "Bambu/Orca: minimize overhangs. PrusaSlicer: if layer 1 is empty, lay flat on its most stable face. Not multicolor.",
             "default": true
           },
           "layers_and_perimeters": {
@@ -9991,6 +10190,22 @@
           },
           "printer_dimensions": {
             "$ref": "#/components/schemas/XYZDimensions"
+          },
+          "preflight_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Preflight Note"
+          },
+          "model_scale_factor": {
+            "type": "number",
+            "title": "Model Scale Factor",
+            "default": 1.0
           }
         },
         "type": "object",
@@ -10002,7 +10217,7 @@
           "printer_dimensions"
         ],
         "title": "PrintabilityResponse",
-        "description": "**Response schema:**\n\n    user_id (str): The unique identifier of the user associated with the response.\n\n    file_path (str): The file path to the 3D model file in cloud storage.\n\n    fits_printer (bool): Whether the model fits within the printer's build volume.\n\n    model_dimensions (dict): Dimensions of the model in mm (x, y, z).\n\n    printer_dimensions (dict): Dimensions of the printer's build volume in mm (x, y, z)."
+        "description": "**Response schema:**\n\n    user_id (str): The unique identifier of the user associated with the response.\n\n    file_path (str): The file path to the 3D model file in cloud storage.\n\n    fits_printer (bool): Whether the model fits within the printer's build volume.\n\n    model_dimensions (dict): Dimensions of the model in mm (x, y, z).\n\n    printer_dimensions (dict): Dimensions of the printer's build volume in mm (x, y, z).\n\n    preflight_note (str): Set when an STL/OBJ was read in a unit other than millimeters\n        without the caller choosing it, saying which and why.\n\n    model_scale_factor (float): What the file's numbers were multiplied by to give\n        model_dimensions (1 for millimeters, 25.4 for inches)."
       },
       "PrinterConfig": {
         "properties": {
@@ -10530,6 +10745,22 @@
           "print_settings": {
             "$ref": "#/components/schemas/PrintSettings",
             "description": "Printer settings for this print job"
+          },
+          "multicolor": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MulticolorOptions"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Keep a Bambu Studio/OrcaSlicer project 3MF's colors (those slicers only); pricing.filament_usage lists each. Null: one color."
+          },
+          "model_units": {
+            "$ref": "#/components/schemas/ModelUnits",
+            "description": "Unit of an STL/OBJ file's numbers. auto: detected.",
+            "default": "auto"
           }
         },
         "type": "object",
@@ -10636,7 +10867,7 @@
           "configurations"
         ],
         "title": "QuoteDetailsResponse",
-        "description": "**Response schema:**\n\n    quote_id (str): The unique identifier of the quote.\n\n    user_id (str): The unique identifier of the user associated with the response.\n\n    status (str): The status of the response (e.g., 'success', 'error').\n\n    timestamp (str): The timestamp of when the response was generated.\n\n    files (FileInfo): File and G-code information.\n\n    time (TimeEstimate): Time estimation details.\n\n    pricing (PricingBreakdown): Detailed pricing breakdown.\n\n    filament_breakdown (FilamentBreakdown): Per-feature material usage,\n        including how much of the print is support. Reporting only - it does\n        not affect any price above. None for SLA quotes, for FDM quotes whose\n        G-code could not be walked, and for any FDM quote that has not finished\n        slicing yet - it is only written once the quote completes.\n\n    geometry (GeometryInfo): Build-plate geometry. SLA quotes only; None for FDM.\n\n    preflight_note (str): Set when the file was changed before slicing, e.g. an STL\n\n        too small to print that was scaled from inches to millimetres. Show it to the\n\n        customer; None when the file was sliced as uploaded.\n\n    model_scale_factor (float): The factor the model was scaled by before slicing\n\n        (25.4 for inches to millimetres). None when no scaling was applied.\n\n    configurations (ConfigurationInfo): Configuration IDs and full config data."
+        "description": "**Response schema:**\n\n    quote_id (str): The unique identifier of the quote.\n\n    user_id (str): The unique identifier of the user associated with the response.\n\n    status (str): The status of the response (e.g., 'success', 'error').\n\n    timestamp (str): The timestamp of when the response was generated.\n\n    files (FileInfo): File and G-code information.\n\n    time (TimeEstimate): Time estimation details.\n\n    pricing (PricingBreakdown): Detailed pricing breakdown.\n\n    filament_breakdown (FilamentBreakdown): Per-feature material usage,\n        including how much of the print is support. Reporting only - it does\n        not affect any price above. None for SLA quotes, for FDM quotes whose\n        G-code could not be walked, and for any FDM quote that has not finished\n        slicing yet - it is only written once the quote completes.\n\n    geometry (GeometryInfo): Build-plate geometry. SLA quotes only; None for FDM.\n\n    preflight_note (str): Set when the file was changed before slicing, e.g. an STL\n\n        too small to print that was scaled from inches to millimeters. Show it to the\n\n        customer; None when the file was sliced as uploaded.\n\n    model_scale_factor (float): The factor the model was scaled by before slicing\n\n        (25.4 for inches to millimeters). None when no scaling was applied.\n\n    configurations (ConfigurationInfo): Configuration IDs and full config data."
       },
       "QuoteListResponse": {
         "properties": {
@@ -10870,7 +11101,7 @@
         },
         "type": "object",
         "title": "RateCurve",
-        "description": "How a base rate changes as a print gets heavier or longer.\n\nCharged like tax brackets: each gram (or hour) is billed at the rate in\neffect at that gram, so a bigger print never costs less than a smaller one.\nBefore the first point the first point's rate applies; after the last, the\nlast point's. ``linear`` ramps between points, ``step`` holds each point's\nrate until the next."
+        "description": "How a base rate changes as a print gets heavier or longer.\n\nCharged like tax brackets: each gram (or hour) is billed at the rate in\neffect at that gram, so a bigger print never costs less than a smaller one.\nBefore the first point the first point's rate applies; after the last, the\nlast point's."
       },
       "RateCurvePoint": {
         "properties": {
@@ -12448,6 +12679,49 @@
         "title": "SlicerResponse",
         "description": "One slicer a quote can use."
       },
+      "SlotOverride": {
+        "properties": {
+          "color": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^#[0-9A-Fa-f]{6}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Color"
+          },
+          "filament_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Filament Id"
+          },
+          "cost_per_gram": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1000000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost Per Gram"
+          }
+        },
+        "type": "object",
+        "title": "SlotOverride"
+      },
       "Speed": {
         "properties": {
           "perimeters": {
@@ -13277,6 +13551,21 @@
             ],
             "title": "Mesh Analyzed At",
             "description": "When the model was measured, ISO 8601. Null when not measured."
+          },
+          "color_slots": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/ColorSlot"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Color Slots",
+            "description": "3MF only: the filament slots a multicolor quote would print, with the file's colors. Empty: it quotes in one color. Null: not read."
           }
         },
         "type": "object",
