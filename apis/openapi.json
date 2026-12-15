@@ -4631,19 +4631,19 @@
         ]
       }
     },
-    "/v1/convert/bambu-to-json": {
+    "/v1/convert/slicer-profile": {
       "post": {
         "tags": [
           "Convert Files"
         ],
-        "summary": "Convert Bambu To Json",
-        "description": "Convert a Bambu Studio or OrcaSlicer profile export to intermediate JSON format. Accepts .bbscfg, .bbsflmt, .zip (Printer/Filament/Process preset bundles), OrcaSlicer's .orca_printer, .orca_filament and .orca_bundle, a raw .json preset (either slicer), or a sliced .gcode file whose CONFIG_BLOCK carries the resolved presets. Returns only the categories that were present in the upload; each present category is returned as a list of resolved configs. A `warnings` list is added when a preset's Bambu system parent couldn't be found, so only the settings saved in the preset itself were imported.\n\n**Required permissions:** `convert`",
-        "operationId": "convert_bambu_to_json_v1_convert_bambu_to_json_post",
+        "summary": "Convert Slicer Profile",
+        "description": "Import printer, filament and print settings from a Bambu Studio, OrcaSlicer or PrusaSlicer export. The slicer is worked out from the file itself. Accepts Bambu Studio .bbscfg, .bbsflmt, .zip and .json presets, OrcaSlicer .orca_printer, .orca_filament, .orca_bundle, .zip and .json presets, PrusaSlicer .ini files (a single preset, Export Config, or Export Config Bundle), and sliced .gcode from any of the three. Returns printer_config, filament_config and print_settings (each a list, present only when the file has that category), plus `detected_slicer` (bambu_studio, orca_slicer or prusa_slicer), `source_type` (gcode, ini, bundle or json) and, when there are any, `warnings` naming settings that could not be imported.\n\n**Required permissions:** `convert`\n\n**Required permissions:** `convert`",
+        "operationId": "convert_slicer_profile_v1_convert_slicer_profile_post",
         "requestBody": {
           "content": {
             "multipart/form-data": {
               "schema": {
-                "$ref": "#/components/schemas/Body_convert_bambu_to_json_v1_convert_bambu_to_json_post"
+                "$ref": "#/components/schemas/Body_convert_slicer_profile_v1_convert_slicer_profile_post"
               }
             }
           },
@@ -4651,7 +4651,7 @@
         },
         "responses": {
           "200": {
-            "description": "Successfully converted profile to JSON format",
+            "description": "The presets in the file, converted",
             "content": {
               "application/json": {
                 "schema": {}
@@ -4659,7 +4659,7 @@
             }
           },
           "400": {
-            "description": "Invalid file format or no recognizable Bambu profiles"
+            "description": "Unknown file type, or a damaged or empty archive"
           },
           "401": {
             "description": "Invalid or missing authentication token"
@@ -4667,15 +4667,11 @@
           "403": {
             "description": "Your API token doesn't have the required permissions (`convert`)"
           },
+          "413": {
+            "description": "File too large"
+          },
           "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
+            "description": "Made by a slicer that isn't supported (the detail names it), or with no settings that can be read"
           }
         },
         "security": [
@@ -5251,20 +5247,20 @@
         ],
         "title": "Body_convert_bambu_to_ini_v1_convert_bambu_to_ini_post"
       },
-      "Body_convert_bambu_to_json_v1_convert_bambu_to_json_post": {
+      "Body_convert_slicer_profile_v1_convert_slicer_profile_post": {
         "properties": {
           "file": {
             "type": "string",
             "format": "binary",
             "title": "File",
-            "description": "Bambu Studio or OrcaSlicer profile export (.bbscfg, .bbsflmt, .zip, .orca_printer, .orca_filament, .orca_bundle, .json) or a sliced .gcode file"
+            "description": "Slicer profile export: .bbscfg, .bbsflmt, .zip, .json, .orca_printer, .orca_filament, .orca_bundle, .ini, or sliced .gcode"
           }
         },
         "type": "object",
         "required": [
           "file"
         ],
-        "title": "Body_convert_bambu_to_json_v1_convert_bambu_to_json_post"
+        "title": "Body_convert_slicer_profile_v1_convert_slicer_profile_post"
       },
       "Body_convert_file_to_stl_v1_convert_file_to_stl_post": {
         "properties": {

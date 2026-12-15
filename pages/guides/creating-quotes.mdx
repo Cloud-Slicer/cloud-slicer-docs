@@ -128,9 +128,27 @@ A slicer the server has switched off (`"enabled": false`) is refused before any 
 
 This is a `422 Unprocessable Entity`. Check `enabled` before you offer a slicer to your users. The `list_slicers` tool in the Cloud Slicer MCP server returns the same list.
 
-### Import profiles from Bambu Studio or OrcaSlicer
+### Import profiles from Bambu Studio, OrcaSlicer or PrusaSlicer
 
-`POST /v1/convert/bambu-to-json` (multipart, field `file`, `convert` permission) turns a slicer profile export into JSON you can use to create printer, filament and print-setting configs. It accepts Bambu Studio's `.bbscfg`, `.bbsflmt` and `.zip`, OrcaSlicer's `.orca_printer`, `.orca_filament` and `.orca_bundle`, a single-preset `.json` from either slicer, or a sliced `.gcode` file. Only the categories present in the upload come back. When a preset inherits from a Bambu system preset that could not be found, the response adds a `warnings` list, and only the settings saved in the preset itself were imported.
+`POST /v1/convert/slicer-profile` (multipart, field `file`, `convert` permission) turns a slicer profile export into JSON you can use to create printer, filament and print-setting configs. The server works out which slicer made the file from its contents, so you don't say which one. It accepts:
+
+- **Bambu Studio:** `.bbscfg`, `.bbsflmt`, `.zip` and single-preset `.json` exports, or a sliced `.gcode` file.
+- **OrcaSlicer:** `.orca_printer`, `.orca_filament`, `.orca_bundle`, `.zip` and `.json` exports, or a sliced `.gcode` file.
+- **PrusaSlicer:** `.ini` files (a single preset, File > Export > Export Config, or Export Config Bundle), or a sliced `.gcode` file.
+
+The response holds `printer_config`, `filament_config` and `print_settings`, each a list and present only when the file has that category. It also holds `detected_slicer` (`bambu_studio`, `orca_slicer` or `prusa_slicer`) and `source_type` (`gcode`, `ini`, `bundle` or `json`). When something couldn't be carried over, a `warnings` list names it. Examples: a value Cloud Slicer doesn't accept, a PrusaSlicer setting with no Cloud Slicer equivalent, or a Bambu system preset that couldn't be found.
+
+```json
+{
+  "printer_config": [{ "general": { "name": "Original Prusa MK4", "...": "..." } }],
+  "filament_config": [{ "filament": { "name": "Prusament PLA", "...": "..." } }],
+  "detected_slicer": "prusa_slicer",
+  "source_type": "ini",
+  "warnings": ["'Original Prusa MK4' uses settings Cloud Slicer doesn't have, so they were not imported: arc_fitting."]
+}
+```
+
+A file from any other slicer (Cura, SuperSlicer, Simplify3D and so on) returns `422 Unprocessable Entity` with a `detail` naming the slicer. So does binary PrusaSlicer G-code (`.bgcode`), or a file with no settings to read.
 
 ## Out-of-stock materials
 
