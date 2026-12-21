@@ -10,7 +10,7 @@ This page covers what happens to the files and data you send to Cloud Slicer: wh
 - Files are stored in a **private** Supabase Storage bucket, backed by Amazon S3 in AWS `us-east-2` (Ohio, USA). There are no public links to your files.
 - Data is encrypted **in transit** with TLS and **at rest** with AES-256.
 - Every file lives under a folder named for your user ID. Row Level Security (RLS) policies and per-request ownership checks keep one account's data out of another's.
-- Uploaded models are kept until you delete them, or until your [automatic retention window](#automatic-file-retention) (1 to 365 days) removes them.
+- Uploaded models are kept until you delete them or your [retention window](#automatic-file-retention) removes them. That window is at most **5 days on Free** and **30 days on Pro**. Max has no plan limit.
 - Generated g-code and SLA slice files are **not stored by default**. The slicer produces them to price your quote, then discards them.
 - File storage is not included in backups. A deleted file is gone immediately and cannot be restored by you or by us.
 
@@ -96,7 +96,7 @@ As a backstop, the API sweeps its temporary directory every 30 minutes and remov
 
 | Data | Kept until |
 | --- | --- |
-| Uploaded models | You delete them, or they pass your [retention window](#automatic-file-retention). With retention off (the default), they are kept until you delete them. |
+| Uploaded models | You delete them, or they pass your [retention window](#automatic-file-retention): at most 5 days on Free and 30 days on Pro. On Max, they are kept until you delete them unless you turn retention on. |
 | Saved g-code and `.sl1` files | You delete the quote or the model they belong to, or the model passes your retention window. Not saved by default. |
 | File metadata | The file is deleted. |
 | Quote records | You delete the quote. Deleting the file keeps the quote and clears its file paths. |
@@ -112,9 +112,21 @@ If you [request account deletion](#delete-your-account), we remove everything in
 
 ## Automatic file retention
 
-Automatic retention deletes uploaded files once they reach an age you choose. It is **off by default**, so files are kept until you delete them.
+Automatic retention deletes uploaded files once they reach a set age. Your plan sets the longest a file can be kept:
 
-To turn it on, open [Settings](https://www.cloudslicer3d.com/dashboard/settings), find the **File Retention** card, turn on **Auto-delete old files**, set **Keep files for** to between 1 and 365 days, and click **Save Changes**.
+| Plan | Files are kept for |
+| --- | --- |
+| Free | Up to 5 days |
+| Pro | Up to 30 days |
+| Max | Until you delete them, or a window you choose |
+
+On Free and Pro, automatic retention is **always on**, and you can choose a shorter window. On Max it is **off by default**. To change it, open [Settings](https://www.cloudslicer3d.com/dashboard/settings), find the **File Retention** card, set **Keep files for**, and click **Save Changes**. On Max, turn on **Auto-delete old files** first, then choose between 1 and 365 days.
+
+When you move to a plan that keeps files for less time, the new limit starts counting from the day you moved, so you have the full window to download your files or upgrade.
+
+:::note
+Accounts created before plans had a retention limit keep files until they are deleted, on every plan. `GET /v1/user` returns your account's limit in `limits.max_file_retention_days`, which is `null` when there is none.
+:::
 
 A cleanup job runs **daily at 04:00 UTC** and deletes every upload older than your window, measured from upload time. A file with a 30-day window is therefore deleted between 30 and 31 days after upload. For each expired upload, the job deletes:
 
@@ -122,7 +134,7 @@ A cleanup job runs **daily at 04:00 UTC** and deletes every upload older than yo
 - any g-code or `.sl1` files saved with it,
 - the file's metadata record.
 
-Quote and order records are kept, with their file paths cleared, so your quote and order history survives.
+Quote and order records are kept, with their file paths cleared, so your quote and order history survives. A file used by an **open order** (any status except `completed` or `cancelled`) is kept past its window, so you can still print it, and is deleted at the first cleanup after the order closes.
 
 :::warning
 Retention applies to **existing files**, not only new uploads. Turning it on, or shortening the window, deletes every file already older than the new window at the next cleanup. Deleted files cannot be recovered.
@@ -158,7 +170,7 @@ Supabase takes a daily backup of the database and keeps the last 7. Backups cove
 
 If you handle sensitive designs, these settings keep the least data on Cloud Slicer:
 
-- Turn on [automatic retention](#automatic-file-retention) with the shortest window your workflow allows.
+- Set [automatic retention](#automatic-file-retention) to the shortest window your workflow allows.
 - Leave g-code and SLA file saving off (the default), so only the model you uploaded is ever stored.
 - Delete each file with `DELETE /v1/file/{file_id}` once you have your quote. The quote record stays, without a path to the file.
 - Rename files before upload if the filename itself is sensitive. Filenames outlive the file in quote history, order line items, and logs.

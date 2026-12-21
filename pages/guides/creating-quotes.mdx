@@ -78,6 +78,12 @@ Resin quotes queue the same way with `POST /v1/quote/sla/{file_id}`, using an `s
 
 If you downgrade, your SLA printers and resins are kept, so you can still read and delete them, but you can't edit or quote with them until you upgrade again.
 
+### Printer and filament limits
+
+Your plan sets how many printers and filaments you can have. Free includes **1 printer and 1 filament** of your own, Pro includes 15 printers and 50 filaments, and Max has no limit. SLA printers and resins count toward the same limits. `GET /v1/user` returns yours in `limits.printers` and `limits.filaments` (`-1` is unlimited), and the [pricing page](https://www.cloudslicer3d.com/pricing) compares every plan. Accounts created before these limits keep the ones they started with.
+
+Creating a printer or filament past the limit returns `403 Forbidden`. If you downgrade with more than the new plan includes, the ones you updated most recently stay usable and the rest come back with `"locked": true`. You can read and delete a locked printer or filament, but editing it or quoting with it returns `403 Forbidden` until you delete another one or upgrade.
+
 ## Choose a slicer
 
 An FDM quote is sliced by one of three slicers. Pick it with `slicer_model` in the request body; omit it and you get `prusa_slicer`.

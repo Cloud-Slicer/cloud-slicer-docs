@@ -102,7 +102,7 @@ A request with a token that lacks a required permission returns `403 Forbidden`,
 }
 ```
 
-This is different from a `401 Unauthorized`, which means the token itself is invalid, expired or deleted. Order, webhook and resin (SLA) endpoints can also return `403` when your plan doesn't include them; that response says the feature requires a paid plan.
+This is different from a `401 Unauthorized`, which means the token itself is invalid, expired or deleted. Order, webhook and resin (SLA) endpoints can also return `403` when your plan doesn't include them, and so can creating a printer or filament past your [plan's limit](/guides/creating-quotes#printer-and-filament-limits). That response says what the plan is missing, not which permission.
 
 ### Choosing permissions
 
