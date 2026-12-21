@@ -363,7 +363,7 @@
             "description": "Invalid or missing authentication token"
           },
           "403": {
-            "description": "The plan doesn't include custom printers, or your API token doesn't have the required permissions (`configs:write`)"
+            "description": "The printer is locked on the plan, or your API token doesn't have the required permissions (`configs:write`)"
           },
           "404": {
             "description": "Printer configuration not found"
@@ -936,7 +936,7 @@
             "description": "Invalid or missing authentication token"
           },
           "403": {
-            "description": "The plan doesn't include custom filaments, or your API token doesn't have the required permissions (`configs:write`)"
+            "description": "The filament is locked on the plan, or your API token doesn't have the required permissions (`configs:write`)"
           },
           "404": {
             "description": "Filament configuration not found"
@@ -4515,7 +4515,7 @@
             }
           },
           "403": {
-            "description": "Orders, or resin (SLA) quoting, need a plan that includes them, or your API token doesn't have the required permissions (`configs:write`)"
+            "description": "Orders, or resin (SLA) quoting, need a plan that includes them; or an added printer or material is locked on the plan, or your API token doesn't have the required permissions (`configs:write`)"
           },
           "404": {
             "description": "No widget with that id on this account"
@@ -4637,7 +4637,7 @@
           "Convert Files"
         ],
         "summary": "Convert Slicer Profile",
-        "description": "Import printer, filament and print settings from a Bambu Studio, OrcaSlicer or PrusaSlicer export. The slicer is worked out from the file itself. Accepts Bambu Studio .bbscfg, .bbsflmt, .zip and .json presets, OrcaSlicer .orca_printer, .orca_filament, .orca_bundle, .zip and .json presets, PrusaSlicer .ini files (a single preset, Export Config, or Export Config Bundle), and sliced .gcode from any of the three. Returns printer_config, filament_config and print_settings (each a list, present only when the file has that category), plus `detected_slicer` (bambu_studio, orca_slicer or prusa_slicer), `source_type` (gcode, ini, bundle or json) and, when there are any, `warnings` naming settings that could not be imported.\n\n**Required permissions:** `convert`\n\n**Required permissions:** `convert`",
+        "description": "Import printer, filament and print settings from a Bambu Studio, OrcaSlicer or PrusaSlicer export. The slicer is worked out from the file itself. Accepts Bambu Studio .bbscfg, .bbsflmt, .zip and .json presets, OrcaSlicer .orca_printer, .orca_filament, .orca_bundle, .zip and .json presets, PrusaSlicer .ini files (a single preset, Export Config, or Export Config Bundle), and sliced .gcode from any of the three. Returns printer_config, filament_config and print_settings (each a list, present only when the file has that category), plus `detected_slicer` (bambu_studio, orca_slicer or prusa_slicer), `source_type` (gcode, ini, bundle or json) and, when there are any, `warnings` naming settings that could not be imported.\n\n**Required permissions:** `convert`",
         "operationId": "convert_slicer_profile_v1_convert_slicer_profile_post",
         "requestBody": {
           "content": {
@@ -6243,17 +6243,6 @@
             "type": "boolean",
             "title": "Locked",
             "default": false
-          },
-          "standard_preset": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Standard Preset"
           }
         },
         "type": "object",
@@ -6264,7 +6253,7 @@
           "timestamp"
         ],
         "title": "FilamentConfigResponse",
-        "description": "**Response schema:**\n\n    user_id (str): The unique identifier of the user associated with the filament.\n\n    filament_id (str): The unique identifier of the filament.\n\n    filament_name (str): The name of the filament (material type).\n\n    timestamp (str): ISO 8601 timestamp of when the filament configuration was created or last updated.\n\n    locked (bool): Whether the plan doesn't allow this filament; it can't be edited or quoted with until the account upgrades.\n\n    standard_preset (str | None): The standard preset this filament is; null for a custom filament."
+        "description": "**Response schema:**\n\n    user_id (str): The unique identifier of the user associated with the filament.\n\n    filament_id (str): The unique identifier of the filament.\n\n    filament_name (str): The name of the filament (material type).\n\n    timestamp (str): ISO 8601 timestamp of when the filament configuration was created or last updated.\n\n    locked (bool): Whether the plan doesn't allow this filament (resin printing not included, or a filament past the plan's limit); it can't be edited or quoted with until one is deleted or the account upgrades."
       },
       "FilamentCooling": {
         "properties": {
@@ -8400,7 +8389,7 @@
           "message": {
             "type": "string",
             "title": "Message",
-            "description": "Plain text (a blank line starts a new paragraph) or simple HTML: <p>, <br>, <strong>, <em>, <u>, <s>, <a href> (https or mailto), <ul>, <ol>, <li>. Anything else is dropped. Variables such as {first_name} are filled in for each order."
+            "description": "Plain text with simple Markdown (a blank line starts a new paragraph; **bold**, *italic*, ~~strikethrough~~, [text](https://...), and lines starting \"- \" or \"1. \" for lists) or simple HTML starting with <p>, <ul> or <ol>: <p>, <br>, <strong>, <em>, <u>, <s>, <a href> (https or mailto), <ul>, <ol>, <li>. Anything else is dropped. Variables such as {first_name} are filled in for each order."
           }
         },
         "additionalProperties": false,
@@ -9762,7 +9751,7 @@
           "custom_configs"
         ],
         "title": "PlanLimitsResponse",
-        "description": "What the plan includes, beyond the usage limits in **data_usage**. -1 is unlimited.\n\n**Response schema:**\n\n    printers (int): Printers the plan allows, FDM and SLA together.\n\n    filaments (int): Filaments and resins the plan allows.\n\n    print_settings (int): Print settings the plan allows, FDM and SLA together.\n\n    custom_configs (bool): Whether printers and materials can be custom. When false, only standard presets can be used, picked in the dashboard.\n\n    max_file_retention_days (int | None): The longest uploaded files are kept; null when the plan sets no limit.\n\n    sla_printing (bool): Whether the plan includes resin (SLA) printing: SLA printers, resins, SLA print settings and SLA quotes."
+        "description": "What the plan includes, beyond the usage limits in **data_usage**. -1 is unlimited.\n\n**Response schema:**\n\n    printers (int): Printers the plan allows, FDM and SLA together.\n\n    filaments (int): Filaments and resins the plan allows.\n\n    print_settings (int): Print settings the plan allows, FDM and SLA together.\n\n    custom_configs (bool): Whether the plan may have printers and materials of its own, up to the limits above. True on every current plan. Past a limit (after a downgrade), only the limit's worth of printers and filaments can be used (resin ones first, then the most recently updated) and the rest are locked.\n\n    max_file_retention_days (int | None): The longest uploaded files are kept; null when the plan sets no limit.\n\n    sla_printing (bool): Whether the plan includes resin (SLA) printing: SLA printers, resins, SLA print settings and SLA quotes."
       },
       "PricingBreakdown": {
         "properties": {
@@ -10310,17 +10299,6 @@
             "type": "boolean",
             "title": "Locked",
             "default": false
-          },
-          "standard_preset": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Standard Preset"
           }
         },
         "type": "object",
@@ -10331,7 +10309,7 @@
           "timestamp"
         ],
         "title": "PrinterConfigResponse",
-        "description": "**Response schema:**\n\n    user_id (str): The unique identifier of the user associated with the printer.\n\n    printer_id (str): The unique identifier of the printer.\n\n    printer_name (str): The name of the printer.\n\n    timestamp (str): ISO 8601 timestamp of when the printer configuration was created or last updated.\n\n    locked (bool): Whether the plan doesn't allow this printer; it can't be edited or quoted with until the account upgrades.\n\n    standard_preset (str | None): The standard preset this printer is; null for a custom printer."
+        "description": "**Response schema:**\n\n    user_id (str): The unique identifier of the user associated with the printer.\n\n    printer_id (str): The unique identifier of the printer.\n\n    printer_name (str): The name of the printer.\n\n    timestamp (str): ISO 8601 timestamp of when the printer configuration was created or last updated.\n\n    locked (bool): Whether the plan doesn't allow this printer (resin printing not included, or a printer past the plan's limit); it can't be edited or quoted with until one is deleted or the account upgrades."
       },
       "PrinterGeneral": {
         "properties": {
@@ -12320,17 +12298,6 @@
             "title": "Locked",
             "default": false
           },
-          "standard_preset": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Standard Preset"
-          },
           "data": {
             "additionalProperties": true,
             "type": "object",
@@ -12346,7 +12313,7 @@
           "data"
         ],
         "title": "SingleFilamentConfigResponse",
-        "description": "**Response schema:**\n\n    user_id (str): The unique identifier of the user associated with the filament.\n\n    filament_id (str): The unique identifier of the filament.\n\n    filament_name (str): The name of the filament (material type).\n\n    timestamp (str): ISO 8601 timestamp of when the filament configuration was created or last updated.\n\n    locked (bool): Whether the plan doesn't allow this filament; it can't be edited or quoted with until the account upgrades.\n\n    standard_preset (str | None): The standard preset this filament is; null for a custom filament.\n\n    data (dict): The configuration data for the filament."
+        "description": "**Response schema:**\n\n    user_id (str): The unique identifier of the user associated with the filament.\n\n    filament_id (str): The unique identifier of the filament.\n\n    filament_name (str): The name of the filament (material type).\n\n    timestamp (str): ISO 8601 timestamp of when the filament configuration was created or last updated.\n\n    locked (bool): Whether the plan doesn't allow this filament (resin printing not included, or a filament past the plan's limit); it can't be edited or quoted with until one is deleted or the account upgrades.\n\n    data (dict): The configuration data for the filament."
       },
       "SinglePrintSettingResponse": {
         "properties": {
@@ -12406,17 +12373,6 @@
             "title": "Locked",
             "default": false
           },
-          "standard_preset": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Standard Preset"
-          },
           "data": {
             "additionalProperties": true,
             "type": "object",
@@ -12432,7 +12388,7 @@
           "data"
         ],
         "title": "SinglePrinterConfigResponse",
-        "description": "**Response schema:**\n\n    user_id (str): The unique identifier of the user associated with the printer.\n\n    printer_id (str): The unique identifier of the printer.\n\n    printer_name (str): The name of the printer.\n\n    timestamp (str): ISO 8601 timestamp of when the printer configuration was created or last updated.\n\n    locked (bool): Whether the plan doesn't allow this printer; it can't be edited or quoted with until the account upgrades.\n\n    standard_preset (str | None): The standard preset this printer is; null for a custom printer.\n\n    data (dict): The configuration data for the printer."
+        "description": "**Response schema:**\n\n    user_id (str): The unique identifier of the user associated with the printer.\n\n    printer_id (str): The unique identifier of the printer.\n\n    printer_name (str): The name of the printer.\n\n    timestamp (str): ISO 8601 timestamp of when the printer configuration was created or last updated.\n\n    locked (bool): Whether the plan doesn't allow this printer (resin printing not included, or a printer past the plan's limit); it can't be edited or quoted with until one is deleted or the account upgrades.\n\n    data (dict): The configuration data for the printer."
       },
       "SingleSLAPrintSettingResponse": {
         "properties": {
