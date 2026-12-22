@@ -2,6 +2,7 @@ import type { ZudokuConfig, ZudokuPlugin } from "zudoku";
 import { Button } from "zudoku/ui/Button.js";
 import { FaDiscord, FaHome } from "react-icons/fa";
 import { BiLogoGithub } from "react-icons/bi";
+import { DemoVideo } from "./src/DemoVideo";
 
 const posthogPlugin: ZudokuPlugin = {
   getHead: () => {
@@ -315,6 +316,10 @@ const config: ZudokuConfig = {
     },
   ],
   plugins: [posthogPlugin],
+  mdx: {
+    // Usable in any .mdx page without an import.
+    components: { DemoVideo },
+  },
   redirects: [{ from: "/", to: "/introduction/overview" }],
   sitemap: {
     siteUrl: "https://docs.cloudslicer3d.com",

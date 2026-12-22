@@ -36,11 +36,12 @@ description: "Create an account, generate an API token, upload an STL file and g
    5. **Configure** your token:
    - Give it a **descriptive name** (e.g., "My First Token")
    - Set the **expiration** in days OR leave blank for no expiration
-      <img 
-         src="/videos/create-token.gif" 
-         alt="Cloud Slicer Banner" 
-         width="800" 
-         height="400"
+      <DemoVideo
+         src="/videos/create-token.mp4"
+         poster="/videos/create-token.webp"
+         alt="Creating an API token in the dashboard"
+         width="800"
+         height="413"
          className='rounded-lg shadow-lg border border-gray-400 dark:border-white-200'
       />
 
@@ -56,11 +57,12 @@ description: "Create an account, generate an API token, upload an STL file and g
    2. **Click** the `+` icon in the top right corner
    3. **Configure** your printer settings to match what you currently have in your local slicer application
    4. **Save** the printer configuration
-      <img 
-         src="/videos/create-printer-config.gif"
+      <DemoVideo
+         src="/videos/create-printer-config.mp4"
+         poster="/videos/create-printer-config.webp"
          alt="Creating a printer config"
-         width="800" 
-         height="400"
+         width="800"
+         height="396"
          className='rounded-lg shadow-lg border border-gray-300 dark:border-white-200'
       />
 
@@ -74,11 +76,12 @@ description: "Create an account, generate an API token, upload an STL file and g
    2. **Click** the `+` icon in the top right corner
    3. **Configure** your filament profile to match what you will use for printing
    4. **Save** the filament configuration
-      <img 
-         src="/videos/create-filament-config.gif"
+      <DemoVideo
+         src="/videos/create-filament-config.mp4"
+         poster="/videos/create-filament-config.webp"
          alt="Creating a filament config"
-         width="800" 
-         height="400"
+         width="800"
+         height="413"
          className='rounded-lg shadow-lg border border-gray-300 dark:border-white-200'
       />
    
@@ -92,11 +95,12 @@ description: "Create an account, generate an API token, upload an STL file and g
    2. **Click** the `lock icon` in the top right corner
    3. **Paste** your JWT token from Step 2 into the authorization field
    4. **Click** `Authorize`
-      <img 
-         src="/videos/api-playground-auth.gif" 
-         alt="Cloud Slicer Banner" 
-         width="800" 
-         height="400"
+      <DemoVideo
+         src="/videos/api-playground-auth.mp4"
+         poster="/videos/api-playground-auth.webp"
+         alt="Authorizing the API Playground with your token"
+         width="800"
+         height="391"
          className='rounded-lg shadow-lg border border-gray-400 dark:border-white-200'
       />
 
@@ -111,11 +115,12 @@ description: "Create an account, generate an API token, upload an STL file and g
    3. **Upload** an STL file using the `choose file` button to open up your file explorer
    4. **Execute** the request
    5. **Copy** the `file_id` from the response
-      <img 
-         src="/videos/upload-file.gif" 
-         alt="Cloud Slicer Banner" 
-         width="800" 
-         height="400"
+      <DemoVideo
+         src="/videos/upload-file.mp4"
+         poster="/videos/upload-file.webp"
+         alt="Uploading an STL file with POST /v1/file"
+         width="800"
+         height="408"
          className='rounded-lg shadow-lg border border-gray-400 dark:border-white-200'
       />
 
@@ -130,11 +135,12 @@ description: "Create an account, generate an API token, upload an STL file and g
       - Fill in both the `printer_id` and `filament_id` fields in the request body with the IDs created in Steps 3 and 4
       - Optionally tweak the `pricing_config` and `print_settings` — both fall back to sensible defaults if omitted
 
-   <img 
-      src="/videos/payload-builder.gif" 
-      alt="Cloud Slicer Banner" 
-      width="800" 
-      height="400"
+   <DemoVideo
+      src="/videos/payload-builder.mp4"
+      poster="/videos/payload-builder.webp"
+      alt="Building a quote payload with the payload builder"
+      width="800"
+      height="389"
       className='rounded-lg shadow-lg border border-gray-400 dark:border-white-200'
    />
 
@@ -157,10 +163,12 @@ description: "Create an account, generate an API token, upload an STL file and g
    :::
 
    <img 
-         src="/images/quote_activity.png" 
-         alt="Cloud Slicer Banner" 
+         src="/images/quote_activity.webp" 
+         alt="Dashboard activity after uploading a file and generating a quote" 
          width="800" 
-         height="400"
+         height="416"
+         loading="lazy"
+         decoding="async"
          className='rounded-lg shadow-lg border border-gray-400 dark:border-white-200'
       />
    ***You will now see activity in your dashboard since you have uploaded a file and generated a quote***
