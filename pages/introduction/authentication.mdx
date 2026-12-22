@@ -8,7 +8,7 @@ Cloud Slicer uses **JWT (JSON Web Token) Bearer authentication** to secure all A
 ## How Authentication Works
 
 1. **Register and log in** to your Cloud Slicer account.
-2. **Generate an API token** (JWT) from your dashboard under the "Tokens" tab.
+2. **Generate an API token** (JWT) from your dashboard, in the **API Tokens** card under **Settings**.
 3. **Include the token** in the `Authorization` header of every API request:
 
    ```bash
@@ -43,7 +43,7 @@ Here is how you might use your token with `curl`:
 curl -H "Authorization: Bearer YOUR_TOKEN_HERE" https://api.cloudslicer3d.com/v1/user
 ```
 
-Or in the [API playground](https://docs.cloudslicer3d.com/api), paste your token into the authorization modal (lock icon) to authenticate your session.  See how you can get started with our **API Playground** in the [Quickstart Guide](/quick-start#authenticate-with-the-api).
+Or in the [API playground](https://docs.cloudslicer3d.com/api), paste your token into the authorization modal (the shield icon below any code example) to authenticate your session.  See how you can get started with our **API Playground** in the [Quickstart Guide](/quick-start#authenticate-with-the-api).
 
 ## Token Permissions
 
