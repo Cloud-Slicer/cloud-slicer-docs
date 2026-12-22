@@ -16,10 +16,12 @@ Most integrations only need the dashboard. Open
 **Webhooks** card.
 
 <img
-    src="/images/webhooks-settings-card.png"
-    alt="The Webhooks card in Settings, with an Enable Webhooks toggle and an Add Endpoint button"
+    src="/images/webhooks-settings-card.webp"
+    alt="The Webhooks card in Settings, with an Enable Webhooks toggle, an Add Endpoint button, and one active endpoint"
     width="800"
-    height="287"
+    height="256"
+    loading="lazy"
+    decoding="async"
     className='rounded-lg shadow-lg border border-gray-400 dark:border-white-200'
 />
 
@@ -28,17 +30,19 @@ Most integrations only need the dashboard. Open
 2. Click **Add Endpoint**. Give it a **Name** (a label for you), a **Destination**
    (your HTTPS URL), and check the events to **Subscribe** to (`order.created`,
    `order.updated`, `order.deleted`). Click **Create Endpoint**.
-3. Open the endpoint to manage it. The detail view shows its **Signing Secret**,
+3. Click the `⋮` button on the endpoint to manage it. The detail view shows its **Signing Secret**,
    which you copy into your receiver to verify deliveries (see
    [Verify the signature](#verify-the-signature)). From here you can toggle the
-   endpoint **Enabled**, change its **Subscribed Events** and **Apply changes**,
+   endpoint **Enabled**, change its **Subscribed Events** and **Apply Changes**,
    or **Delete** it.
 
 <img
-    src="/images/webhooks-add-endpoint.png"
+    src="/images/webhooks-add-endpoint.webp"
     alt="The Add Webhook Endpoint dialog with Name, Destination, and Subscribe Events fields"
     width="800"
-    height="536"
+    height="567"
+    loading="lazy"
+    decoding="async"
     className='rounded-lg shadow-lg border border-gray-400 dark:border-white-200'
 />
 
@@ -51,10 +55,12 @@ re-queues that delivery with its original payload. **Load 5 More** pages back
 through older deliveries.
 
 <img
-    src="/images/webhooks-endpoint-activity.png"
+    src="/images/webhooks-endpoint-activity.webp"
     alt="A webhook endpoint's detail view showing its signing secret, subscribed events, and an Activity table of past deliveries with status and HTTP code"
     width="800"
-    height="653"
+    height="659"
+    loading="lazy"
+    decoding="async"
     className='rounded-lg shadow-lg border border-gray-400 dark:border-white-200'
 />
 
